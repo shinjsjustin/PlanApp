@@ -205,6 +205,16 @@ const listUnreceivedBatches = async (conn, ownerId) => {
     return Promise.all(rows.map(async (row) => ({ ...row, lines: await batchLines(conn, row.id) })));
 };
 
+/** The owner's newest batch with its lines, received or not, or null when none was sent. */
+const findLastBatch = async (conn, ownerId) => {
+    const [rows] = await conn.execute(`${BATCH_SELECT} WHERE owner_id = ? ORDER BY sent_at DESC, id DESC LIMIT 1`, [
+        ownerId,
+    ]);
+    if (rows.length === 0) return null;
+
+    return { ...rows[0], lines: await batchLines(conn, rows[0].id) };
+};
+
 /** Stamps the first receipt only. Returns the batch, or null when it is not the owner's. */
 const markReceived = async (conn, ownerId, batchId, now) => {
     await conn.execute(
@@ -241,6 +251,7 @@ module.exports = {
     undoTrayLine,
     sendTray,
     listUnreceivedBatches,
+    findLastBatch,
     markReceived,
     ownersWithDueTray,
 };

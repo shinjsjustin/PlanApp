@@ -93,7 +93,7 @@ Lines can be undone until they are sent. The tray is sent as one batch, either b
 
 ### GET /api/waiting
 
-Answers `{ "timeZone": "America/Los_Angeles", "gates": [ ...open gates, by closesAt ], "cards": [ ...open cards ], "tray": { "lines": [ ...line ], "autoSendAt": null, "lastBatch": null } }`.
+Answers `{ "timeZone": "America/Los_Angeles", "gates": [ ...open gates, by closesAt ], "cards": [ ...open cards ], "tray": { "lines": [ ...line ], "autoSendAt": null, "lastBatch": null } }`. `lastBatch` is the newest batch sent, received or not, or `null` before the first send. A bad `X-Actor` gives 400.
 
 ```bash
 curl -s https://planapp.example.com/api/waiting -H "Authorization: Bearer $TOKEN"

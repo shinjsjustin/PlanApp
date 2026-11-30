@@ -186,6 +186,27 @@ describe('waitingRepo', () => {
         });
     });
 
+    describe('findLastBatch', () => {
+        it('gives the owner newest batch with its lines, received or not, or null', async () => {
+            expect(await repo.findLastBatch(getConn(), ownerId)).toBeNull();
+            const a = await makeCard('a');
+            const b = await makeCard('b');
+            const theirs = await makeCard('t', otherId);
+            await repo.addTrayLine(getConn(), ownerId, a.id, 'done', 'Done: a', null);
+            await repo.sendTray(getConn(), ownerId, 'justin', '2026-11-29T10:00:00.000Z');
+            await repo.addTrayLine(getConn(), ownerId, b.id, 'done', 'Done: b', null);
+            const newest = await repo.sendTray(getConn(), ownerId, 'auto', NOW);
+            await repo.addTrayLine(getConn(), otherId, theirs.id, 'done', 'Done: t', null);
+            await repo.sendTray(getConn(), otherId, 'justin', '2026-11-29T13:00:00.000Z');
+            await repo.markReceived(getConn(), ownerId, newest.id, NOW);
+
+            const last = await repo.findLastBatch(getConn(), ownerId);
+
+            expect(last).toMatchObject({ id: newest.id, text: 'Done: b', sent_by: 'auto', received_at: NOW });
+            expect(last.lines.map((l) => l.line)).toEqual(['Done: b']);
+        });
+    });
+
     describe('ownersWithDueTray', () => {
         it('lists owners whose newest unsent line is at or before the cutoff', async () => {
             const a = await makeCard('a');

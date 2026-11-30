@@ -68,13 +68,13 @@ const openCardOrFail = async (conn, ownerId, id) => {
 router.get(
     '/',
     asyncRoute(async (req, res) => {
+        actorOf(req);
         const ownerId = req.user.id;
 
         const data = await inSweep(ownerId, async (conn, now) => {
             const lines = await waitingRepo.listTray(conn, ownerId);
             const newestLine = lines[lines.length - 1];
-            const batches = await waitingRepo.listUnreceivedBatches(conn, ownerId);
-            const lastBatch = batches[batches.length - 1];
+            const lastBatch = await waitingRepo.findLastBatch(conn, ownerId);
 
             return {
                 timeZone: (await waitingRepo.getZone(conn, ownerId)) ?? DEFAULT_TIME_ZONE,

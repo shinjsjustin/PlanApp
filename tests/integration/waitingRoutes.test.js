@@ -63,6 +63,19 @@ describe('GET /api/waiting', () => {
         expect(data.gates).toEqual([expect.objectContaining({ id: 'g1', title: 'Plan' })]);
     });
 
+    test('a bad X-Actor gives 400 and the sweep writes nothing', async () => {
+        const userId = await createTestUser(getConn());
+        await putCard(userId, 'c1');
+        const lineId = (await markDone(userId, 'c1')).body.data.trayLine.id;
+        await age(lineId, AUTO_SEND_MS + 60000);
+
+        const response = await call('get', userId, '/', { actor: 'mallory' });
+        const [batches] = await getConn().execute('SELECT id FROM waiting_batches WHERE owner_id = ?', [userId]);
+
+        expect(response.status).toBe(400);
+        expect(batches).toEqual([]);
+    });
+
     test('does not show another owner cards', async () => {
         const userId = await createTestUser(getConn());
         const otherId = await createTestUser(getConn());
@@ -220,6 +233,23 @@ describe('card actions and the tray', () => {
         expect(sent.body.data.batch.lines).toHaveLength(1);
         expect(empty.status).toBe(409);
         expect(data.tray).toMatchObject({ lines: [], autoSendAt: null, lastBatch: { id: sent.body.data.batch.id } });
+    });
+
+    test('lastBatch stays the newest batch after Bourne marks it received', async () => {
+        const userId = await createTestUser(getConn());
+        await putCard(userId, 'c1');
+        await markDone(userId, 'c1');
+        const first = (await call('post', userId, '/tray/send', { body: {} })).body.data.batch;
+        await putCard(userId, 'c2');
+        await markDone(userId, 'c2');
+        const second = (await call('post', userId, '/tray/send', { body: {} })).body.data.batch;
+        await call('post', userId, `/batches/${second.id}/received`, { body: {}, actor: 'bourne' });
+
+        const { data } = (await getAll(userId)).body;
+
+        expect(first.id).not.toBe(second.id);
+        expect(data.tray.lastBatch).toMatchObject({ id: second.id, receivedAt: expect.any(String) });
+        expect(data.tray.lastBatch.lines).toHaveLength(1);
     });
 
     test('a request auto-sends the caller tray that has sat for 30 minutes', async () => {
