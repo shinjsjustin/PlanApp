@@ -47,6 +47,11 @@
 
 .project-back {
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: var(--space-xs) var(--space-sm);
   background: none;
   border: none;

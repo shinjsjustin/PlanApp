@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import useDebouncedCallback from '../../hooks/useDebouncedCallback';
 import useProjectMutations from '../../hooks/useProjectMutations';
@@ -14,6 +14,14 @@ const InlineDescription = ({ value }) => {
     const [draft, setDraft] = useState(null);
     const hasEditRef = useRef(false);
     const isMountedRef = useRef(true);
+    const fieldRef = useRef(null);
+    const text = draft ?? value ?? '';
+    // Reset first so the box can shrink as well as grow.
+    useLayoutEffect(() => {
+        const field = fieldRef.current;
+        field.style.height = 'auto';
+        field.style.height = `${field.scrollHeight}px`;
+    }, [text]);
     useEffect(() => {
         isMountedRef.current = true;
         return () => { isMountedRef.current = false; };
@@ -52,8 +60,9 @@ const InlineDescription = ({ value }) => {
             aria-label="Project description"
             placeholder="Add a description"
             maxLength={DESCRIPTION_MAX_LENGTH}
-            rows={value ? 3 : 1}
-            value={draft ?? value ?? ''}
+            ref={fieldRef}
+            rows={1}
+            value={text}
             onChange={(event) => {
                 cancel();
                 hasEditRef.current = true;

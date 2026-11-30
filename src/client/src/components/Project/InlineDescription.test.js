@@ -154,7 +154,44 @@ test('flushes a committed draft on unmount so navigation cannot discard it', () 
     expect(save).toHaveBeenCalledTimes(1);
 });
 
-test.each([[null, '1'], ['', '1'], ['Stored', '3']])('renders value %p with rows %s', (value, rows) => {
-    render(<InlineDescription value={value} />);
-    expect(field()).toHaveAttribute('rows', rows);
+describe('sizing to content', () => {
+    // jsdom has no layout, so scrollHeight follows the number of lines.
+    const LINE_PX = 20;
+    let scrollSpy;
+    beforeEach(() => {
+        scrollSpy = jest.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
+            .mockImplementation(function lines() {
+                return (this.value.split('\n').length) * LINE_PX;
+            });
+    });
+    afterEach(() => scrollSpy.mockRestore());
+
+    test.each([[null, '20px'], ['', '20px'], ['A\nB\nC', '60px']])(
+        'sets height for value %p on mount',
+        (value, height) => {
+            render(<InlineDescription value={value} />);
+            expect(field()).toHaveAttribute('rows', '1');
+            expect(field().style.height).toBe(height);
+        }
+    );
+
+    test('grows and shrinks as the draft changes', () => {
+        render(<InlineDescription value="Stored" />);
+        edit('A\nB');
+        expect(field().style.height).toBe('40px');
+        edit('A\nB\nC\nD');
+        expect(field().style.height).toBe('80px');
+        edit('A');
+        expect(field().style.height).toBe('20px');
+    });
+
+    test('resets to auto before measuring so a shorter text can shrink', () => {
+        const heights = [];
+        scrollSpy.mockImplementation(function measure() {
+            heights.push(this.style.height);
+            return LINE_PX;
+        });
+        render(<InlineDescription value="Stored" />);
+        expect(heights[0]).toBe('auto');
+    });
 });

@@ -76,7 +76,8 @@
     color: var(--text-glow);
     font: inherit;
     white-space: pre-wrap;
-    resize: vertical;
+    resize: none;
+    overflow: hidden;
 }
 
 .inline-description::placeholder {
