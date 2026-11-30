@@ -37,6 +37,14 @@ import '../Styling/Todos.css';
 // keeps a retry on screen instead of showing an empty canvas that looks like an
 // empty project (spec section 5).
 
+// On phone the To-do's view is pinned to one screen and scrolls inside itself.
+// Overview and Notes are long pages, so they scroll with the document instead.
+export const projectPageClass = (isPhone, tab) => {
+    if (!isPhone) return 'project-page';
+    if (tab === 'todos') return 'project-page project-page--phone';
+    return 'project-page project-page--phone project-page--phone-scroll';
+};
+
 const ProjectPage = () => {
     const { id } = useParams();
     const isPhone = useIsPhone();
@@ -60,7 +68,7 @@ const ProjectPage = () => {
     const isReady = state.status === PROJECT_STATUS.ready;
 
     return (
-        <main className={isPhone ? 'project-page project-page--phone' : 'project-page'}>
+        <main className={projectPageClass(isPhone, tab)}>
             <header className="project-header">
                 {isPhone ? (
                     <>

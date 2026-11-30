@@ -55,3 +55,10 @@
   color: var(--neon-blue);
   cursor: pointer;
 }
+
+/* Phone Overview and Notes grow with their content and scroll with the page;
+   their own bottom padding keeps the fixed bar off the last card. */
+.project-page--phone.project-page--phone-scroll {
+  height: auto;
+  overflow: visible;
+}
