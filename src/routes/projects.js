@@ -8,6 +8,7 @@ const assertOwnership = require('../middleware/assertOwnership');
 const assertSequenceInProject = require('../lib/assertSequenceInProject');
 const layersRepo = require('../db/repositories/layersRepo');
 const projectsRepo = require('../db/repositories/projectsRepo');
+const projectOverviewRoutes = require('./projectOverview');
 const projectThoughtsRepo = require('../db/repositories/projectThoughtsRepo');
 const sequencesRepo = require('../db/repositories/sequencesRepo');
 const todosRepo = require('../db/repositories/todosRepo');
@@ -42,6 +43,9 @@ const { withConnection, withTransaction } = require('../db/unitOfWork');
  */
 
 const router = express.Router();
+
+// Overview, blockers, notes and changes live in their own router.
+router.use('/:id', projectOverviewRoutes);
 
 const PATCHABLE_FIELDS = ['title', 'description', 'color'];
 
