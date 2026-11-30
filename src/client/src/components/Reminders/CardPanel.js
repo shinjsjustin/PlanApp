@@ -28,13 +28,11 @@ export default function CardPanel({ card, now, onDone, onReply, onLater, onClose
             {card.link && <a className="waiting-link" href={card.link} target="_blank" rel="noreferrer">Open link</a>}
             {error && <p role="alert" className="places-error">{error}</p>}
 
-            {mode === 'actions' && (
-                <div className="item-panel-actions">
-                    <button type="button" className="neon-button waiting-done" onClick={() => run(() => onDone(card.id))}>Done</button>
-                    <button type="button" className="neon-button" onClick={() => setMode('reply')}>Reply</button>
-                    <button type="button" className="neon-button" onClick={() => setMode('later')}>Later</button>
-                </div>
-            )}
+            <div className="item-panel-actions">
+                <button type="button" className="neon-button waiting-done" onClick={() => run(() => onDone(card.id))}>Done</button>
+                <button type="button" className="neon-button" onClick={() => setMode('reply')}>Reply</button>
+                <button type="button" className="neon-button" onClick={() => setMode('later')}>Later</button>
+            </div>
             {mode === 'reply' && (
                 <div className="item-panel-actions">
                     <label>

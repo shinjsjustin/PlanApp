@@ -386,6 +386,21 @@ describe('RemindersPage', () => {
             await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
         });
 
+        test('with the Reply box open, Later still works', async () => {
+            await openCard();
+            await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
+            await userEvent.click(screen.getByRole('button', { name: 'Later' }));
+            await userEvent.click(screen.getByRole('button', { name: 'Tomorrow' }));
+            expect(waiting.later).toHaveBeenCalledTimes(1);
+        });
+
+        test('with the Reply box open, Done still closes the card', async () => {
+            await openCard();
+            await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
+            await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+            expect(waiting.done).toHaveBeenCalledWith('c1');
+        });
+
         test('Later on a card calls later with the next-day time', async () => {
             await openCard();
             await userEvent.click(screen.getByRole('button', { name: 'Later' }));
@@ -443,6 +458,16 @@ describe('RemindersPage', () => {
             await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
             await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
             expect(hook.dismiss).toHaveBeenCalledWith(1);
+        });
+
+        test('while Are you sure? shows, Edit still opens the edit dialog', async () => {
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
+            await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+            expect(screen.getByText('Are you sure?')).toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+            expect(hook.dismiss).not.toHaveBeenCalled();
         });
 
         test('a closed reminder offers Reopen and a confirmed Delete', async () => {
