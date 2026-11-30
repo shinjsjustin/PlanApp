@@ -35,8 +35,9 @@ test.describe('waiting', () => {
 
         await openList(page);
         await expect(page.getByText('Pick a venue for the family dinner')).toBeVisible();
-        // The fixed bottom nav would cover cards in a full-page phone shot.
-        const hideNav = await page.addStyleTag({ content: '.tab-bar { display: none !important; }' });
+        // The fixed bottom nav and tray bar would cover cards in a full-page shot;
+        // the tray has its own shots below.
+        const hideNav = await page.addStyleTag({ content: '.tab-bar, .tray-bar { display: none !important; }' });
         await shot(page, `reminders-${label}-list`);
         await hideNav.evaluate((node) => node.remove());
 

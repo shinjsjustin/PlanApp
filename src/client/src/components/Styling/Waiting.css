@@ -254,6 +254,17 @@
     overflow-wrap: anywhere;
 }
 
+.tray-line > div {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.tray-line > button,
+.tray-bar-top > button {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 .tray-reply {
     margin: var(--space-xs) 0 0;
     color: var(--combo-empty);
