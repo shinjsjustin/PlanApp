@@ -28,6 +28,23 @@ const GRAPH = {
     ],
 };
 
+const OVERVIEW = {
+    purpose: 'Ship it',
+    purposeUpdatedAt: '2026-01-01T00:00:00.000Z',
+    blockers: [],
+    frontierSequenceId: null,
+    latestNote: null,
+    changes: [],
+};
+
+// The page asks for the graph, the overview and the notes by path.
+const serve = () =>
+    api.get.mockImplementation((path) => {
+        if (path.endsWith('/overview')) return Promise.resolve(OVERVIEW);
+        if (path.endsWith('/notes')) return Promise.resolve([]);
+        return Promise.resolve(GRAPH);
+    });
+
 const Where = () => {
     const { pathname, search } = useLocation();
 
@@ -86,7 +103,7 @@ describe('ProjectPage on a phone', () => {
     });
 
     test('opens on Overview when the URL has no tab', async () => {
-        api.get.mockResolvedValue(GRAPH);
+        serve();
 
         renderPage('/projects/7');
 
@@ -98,7 +115,7 @@ describe('ProjectPage on a phone', () => {
 
     test('a tab press puts the tab in the URL and Back returns to the last tab', async () => {
         window.history.replaceState({ idx: 1 }, '');
-        api.get.mockResolvedValue(GRAPH);
+        serve();
         renderPage('/projects/7');
         await screen.findByRole('region', { name: 'Overview' });
 
