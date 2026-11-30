@@ -13,9 +13,16 @@ const VIEWPORTS = {
     phone: { width: 390, height: 844 },
 };
 
+// A full-page shot keeps fixed elements where the viewport ends, so the
+// project tab bar would sit over the content. Grow the viewport to the whole
+// page first so the bar lands below it, then put the size back.
 const shot = async (page, name) => {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+    const viewport = page.viewportSize();
+    const fullHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, fullHeight) });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${name}.png`), fullPage: true });
+    await page.setViewportSize(viewport);
 };
 
 // The seeded project's id, found by title among the visual user's projects.

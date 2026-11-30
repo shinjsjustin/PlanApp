@@ -1,6 +1,7 @@
 import React from 'react';
 
-import { changeSentence, changeTimeLabel } from '../../lib/projectTabs';
+import { changeTimeLabel } from '../../lib/projectTabs';
+import { changeLine } from './changeLine';
 
 // `changes` arrives newest first from the server, so it is shown as given.
 const RecentChangesCard = ({ changes, now }) => (
@@ -16,7 +17,7 @@ const RecentChangesCard = ({ changes, now }) => (
                 {changes.map((change) => (
                     <li key={change.id} className="overview-change">
                         <span className="overview-change-time">{changeTimeLabel(change.createdAt, now)}</span>
-                        <span className="overview-blocker-title">{changeSentence(change)}</span>
+                        <span className="overview-blocker-title">{changeLine(change)}</span>
                     </li>
                 ))}
             </ul>
