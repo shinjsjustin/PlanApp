@@ -66,30 +66,43 @@ const useWaiting = () => {
     }, [load]);
 
     // Each action rejects with the ApiError so the panel can show it.
-    const send = useCallback(
-        async (path, body) => {
-            await api.post(path, body);
+    const thenReload = useCallback(
+        async (request) => {
+            await request;
             await load();
         },
         [load]
     );
+    const postThenReload = useCallback((path, body) => thenReload(api.post(path, body)), [thenReload]);
 
     const press = useCallback(
         (gateId, choice, reason) =>
-            send(`/waiting/gates/${encodeURIComponent(gateId)}/press`, choice === 'reject' ? { choice, reason } : { choice }),
-        [send]
+            postThenReload(
+                `/waiting/gates/${encodeURIComponent(gateId)}/press`,
+                choice === 'reject' ? { choice, reason } : { choice }
+            ),
+        [postThenReload]
     );
-    const done = useCallback((cardId) => send(`/waiting/cards/${encodeURIComponent(cardId)}/done`, {}), [send]);
+    const done = useCallback(
+        (cardId) => postThenReload(`/waiting/cards/${encodeURIComponent(cardId)}/done`, {}),
+        [postThenReload]
+    );
     const reply = useCallback(
-        (cardId, text) => send(`/waiting/cards/${encodeURIComponent(cardId)}/reply`, { text }),
-        [send]
+        (cardId, text) => postThenReload(`/waiting/cards/${encodeURIComponent(cardId)}/reply`, { text }),
+        [postThenReload]
     );
     const later = useCallback(
-        (cardId, until) => send(`/waiting/cards/${encodeURIComponent(cardId)}/later`, { until }),
-        [send]
+        (cardId, until) => postThenReload(`/waiting/cards/${encodeURIComponent(cardId)}/later`, { until }),
+        [postThenReload]
     );
+    const undo = useCallback(
+        (lineId) => thenReload(api.delete(`/waiting/tray/${encodeURIComponent(lineId)}`)),
+        [thenReload]
+    );
+    const send = useCallback(() => postThenReload('/waiting/tray/send', {}), [postThenReload]);
 
-    return useMemo(() => ({ ...state, press, done, reply, later }), [state, press, done, reply, later]);
+    return useMemo(() => ({ ...state, press, done, reply, later, undo, send }),
+        [state, press, done, reply, later, undo, send]);
 };
 
 export default useWaiting;

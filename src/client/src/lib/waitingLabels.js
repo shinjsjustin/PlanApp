@@ -67,3 +67,23 @@ export const laterTimes = (now) => {
 
     return { tomorrow: nineLocal(now, 1), nextWeek: nineLocal(now, daysToMonday) };
 };
+
+export const trayLineText = (line) =>
+    line.kind === 'reply' ? `Reply on ${line.title}: ${line.replyText}` : `Done: ${line.title}`;
+
+export const autoSendLabel = (autoSendAt, now) => {
+    const minutes = Math.ceil((new Date(autoSendAt) - now) / MS_PER_MINUTE);
+
+    return minutes > 0 ? `sends on its own in ${minutes} min` : 'sends on its own now';
+};
+
+export const sentLabel = (batch, timeZone) => {
+    if (batch.receivedAt) return 'Bourne got it';
+
+    // Newer ICU puts a narrow no-break space before AM/PM.
+    const time = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
+        .format(new Date(batch.sentAt))
+        .replace(/\s/g, ' ');
+
+    return `Sent ${time}`;
+};

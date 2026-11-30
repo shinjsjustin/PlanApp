@@ -6,6 +6,9 @@ const {
     WEIGHT_TAGS,
     cardWaited,
     laterTimes,
+    trayLineText,
+    autoSendLabel,
+    sentLabel,
 } = require('./waitingLabels');
 
 const LA = 'America/Los_Angeles';
@@ -98,5 +101,41 @@ describe('laterTimes', () => {
         expect(laterTimes(new Date('2026-10-31T19:00:00Z')).tomorrow).toBe(
             '2026-11-01T17:00:00.000Z'
         );
+    });
+});
+
+describe('trayLineText', () => {
+    test.each([
+        [{ kind: 'done', title: 'Pick a venue', replyText: null }, 'Done: Pick a venue'],
+        [{ kind: 'reply', title: 'Pick a venue', replyText: 'Yes please' }, 'Reply on Pick a venue: Yes please'],
+    ])('%j', (line, expected) => {
+        expect(trayLineText(line)).toBe(expected);
+    });
+});
+
+describe('autoSendLabel', () => {
+    const now = new Date('2026-11-10T20:00:00Z');
+
+    test.each([
+        ['24 minutes ahead', '2026-11-10T20:24:00Z', 'sends on its own in 24 min'],
+        ['rounds partial minutes up', '2026-11-10T20:23:01Z', 'sends on its own in 24 min'],
+        ['at the time', '2026-11-10T20:00:00Z', 'sends on its own now'],
+        ['past the time', '2026-11-10T19:00:00Z', 'sends on its own now'],
+    ])('%s', (_label, autoSendAt, expected) => {
+        expect(autoSendLabel(autoSendAt, now)).toBe(expected);
+    });
+});
+
+describe('sentLabel', () => {
+    test('says Bourne got it once received', () => {
+        const batch = { sentAt: '2026-11-11T05:14:00Z', receivedAt: '2026-11-11T05:20:00Z' };
+
+        expect(sentLabel(batch, LA)).toBe('Bourne got it');
+    });
+
+    test('gives the sent time in the zone while not received', () => {
+        const batch = { sentAt: '2026-11-11T05:14:00Z', receivedAt: null };
+
+        expect(sentLabel(batch, LA)).toBe('Sent 9:14 PM');
     });
 });

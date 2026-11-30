@@ -6,7 +6,7 @@ import { api, ApiError } from '../lib/api';
 jest.mock('../lib/api', () => {
     const actual = jest.requireActual('../lib/api');
 
-    return { ...actual, api: { get: jest.fn(), post: jest.fn() } };
+    return { ...actual, api: { get: jest.fn(), post: jest.fn(), delete: jest.fn() } };
 });
 
 const gate = { id: 'g1', title: 'Plan the week', kind: 'plan', status: 'open' };
@@ -31,6 +31,7 @@ const deferred = () => {
 beforeEach(() => {
     jest.clearAllMocks();
     api.post.mockResolvedValue({});
+    api.delete.mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -184,5 +185,50 @@ test('a failed action rejects with the ApiError and does not reload', async () =
 
     expect(caught).toBeInstanceOf(ApiError);
     expect(caught.message).toBe('gate_closed');
+    expect(api.get).toHaveBeenCalledTimes(1);
+});
+
+test('undo DELETEs the encoded tray line then reloads', async () => {
+    api.get.mockResolvedValue(payload());
+    const { result } = renderHook(() => useWaiting());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    await act(async () => {
+        await result.current.undo('a/b');
+    });
+
+    expect(api.delete).toHaveBeenCalledWith('/waiting/tray/a%2Fb');
+    expect(api.get).toHaveBeenCalledTimes(2);
+});
+
+test('send POSTs /waiting/tray/send with {} then reloads', async () => {
+    api.get.mockResolvedValue(payload());
+    const { result } = renderHook(() => useWaiting());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    await act(async () => {
+        await result.current.send();
+    });
+
+    expect(api.post).toHaveBeenCalledWith('/waiting/tray/send', {});
+    expect(api.get).toHaveBeenCalledTimes(2);
+});
+
+test.each([
+    ['undo', (w) => w.undo(3), 'delete'],
+    ['send', (w) => w.send(), 'post'],
+])('a failed %s rejects with the ApiError and does not reload', async (_name, call, method) => {
+    api.get.mockResolvedValue(payload());
+    const { result } = renderHook(() => useWaiting());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    api[method].mockRejectedValue(new ApiError('tray_empty', 409));
+    let caught;
+    await act(async () => {
+        caught = await call(result.current).catch((err) => err);
+    });
+
+    expect(caught).toBeInstanceOf(ApiError);
+    expect(caught.message).toBe('tray_empty');
     expect(api.get).toHaveBeenCalledTimes(1);
 });

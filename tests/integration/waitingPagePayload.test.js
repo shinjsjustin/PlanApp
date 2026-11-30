@@ -10,6 +10,7 @@ const getConn = useTransaction();
 
 const as = (userId) => ({ Authorization: authHeaderFor(userId) });
 const post = (userId, path, body) => request(app).post(`/api/waiting${path}`).set(as(userId)).send(body);
+const del = (userId, path) => request(app).delete(`/api/waiting${path}`).set(as(userId));
 const put = (userId, path, body) => request(app).put(`/api/waiting${path}`).set(as(userId)).send(body);
 
 const seedCard = (userId) => put(userId, '/cards/venue', { title: 'Pick a venue', weight: 'week' });
@@ -88,5 +89,30 @@ describe('POST /api/waiting with the page payloads', () => {
 
         expect(response.status).toBe(409);
         expect(response.body.error).toBe('gate_closed');
+    });
+
+    test('undo deletes the tray line and the card opens again', async () => {
+        const userId = await createTestUser(getConn());
+        await seedCard(userId);
+        const done = await post(userId, '/cards/venue/done', {});
+
+        const response = await del(userId, `/tray/${done.body.data.trayLine.id}`);
+        const waiting = await request(app).get('/api/waiting').set(as(userId));
+
+        expect(response.status).toBe(200);
+        expect(waiting.body.data.cards.map((card) => card.id)).toEqual(['venue']);
+        expect(waiting.body.data.tray.lines).toEqual([]);
+    });
+
+    test('send with an empty body gives 201, then 409 on an empty tray', async () => {
+        const userId = await createTestUser(getConn());
+        await seedCard(userId);
+        await post(userId, '/cards/venue/done', {});
+
+        const first = await post(userId, '/tray/send', {});
+        const second = await post(userId, '/tray/send', {});
+
+        expect(first.status).toBe(201);
+        expect(second.status).toBe(409);
     });
 });
