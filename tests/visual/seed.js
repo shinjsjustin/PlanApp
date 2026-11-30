@@ -74,6 +74,27 @@ const livedToday = (now = new Date()) =>
 const localDayOffset = (days, now = new Date()) =>
     localToday(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
 
+const WAITING_CARDS = [
+    { id: 'visual-venue', title: 'Pick a venue for the family dinner', weight: 'urgent', area: 'Events', body: 'Two places are free on Saturday. Both seat twelve.', link: 'https://example.test/venues' },
+    { id: 'visual-quote', title: 'Answer the contractor about the quote', weight: 'week', area: 'House', body: 'The quote is 12 percent over the first estimate.', link: 'https://example.test/quote' },
+    { id: 'visual-photos', title: 'Choose photos for the album', weight: 'whenever', area: 'Family', body: 'Forty photos are ready to look at.', link: 'https://example.test/photos' },
+];
+
+/** Three gates: one closing in about 3 hours, one in about 90 minutes, and one pressed hold. */
+const waitingGates = () => [
+    { id: 'visual-gate-plan', title: 'Plan the trip to Seoul', kind: 'plan', area: 'Travel', ahead: 'Book the flights for the 12th.', ifNothing: 'The flights are booked anyway.', closesAt: new Date(Date.now() + 3 * MS_PER_HOUR).toISOString() },
+    { id: 'visual-gate-game', title: 'Game plan for next week', kind: 'game_plan', area: 'Work', ahead: 'Start the rotor test on Monday.', ifNothing: 'The test starts on Monday.', closesAt: new Date(Date.now() + 1.5 * MS_PER_HOUR).toISOString() },
+    { id: 'visual-gate-held', title: 'Budget review', kind: 'problem_phase', area: 'Money', ahead: 'Move savings to the new account.', ifNothing: 'The savings are moved.', closesAt: new Date(Date.now() + 5 * MS_PER_HOUR).toISOString() },
+];
+
+/** Fills Waiting through the API: Bourne's cards and gates, one gate held. */
+const seedWaiting = async (send) => {
+    await send('put', 'waiting/settings', { timeZone: RHYTHM_ZONE });
+    for (const { id, ...card } of WAITING_CARDS) await send('put', `waiting/cards/${id}`, card, AS_BOURNE);
+    for (const { id, ...gate } of waitingGates()) await send('put', `waiting/gates/${id}`, gate, AS_BOURNE);
+    await send('post', 'waiting/gates/visual-gate-held/press', { choice: 'hold' });
+};
+
 const OLDER_FRONTIER_DAYS = 14;
 const AS_BOURNE = { 'X-Actor': 'bourne' };
 
@@ -216,6 +237,7 @@ const seedLocal = async () => {
         await send('put', 'rhythm/zone', { timeZone: RHYTHM_ZONE });
         for (const { id, ...anchor } of RHYTHM_ANCHORS) await send('put', `rhythm/anchors/${id}`, anchor);
         for (const { id, ...gate } of rhythmGates()) await send('put', `rhythm/gates/${id}`, gate);
+        await seedWaiting(send);
         await send('post', 'combinations/import', combinationsDeck);
         await send('post', 'combinations/import', recipeDeck);
 
