@@ -14,6 +14,7 @@ import ReminderForm from './ReminderForm';
 import ReminderPanel from './ReminderPanel';
 import ReminderRow from './ReminderRow';
 import SubcategoryManager from './SubcategoryManager';
+import TrayBar from './TrayBar';
 import WaitingCardRow from './WaitingCardRow';
 import '../Styling/Places.css';
 import '../Styling/Reminders.css';
@@ -144,10 +145,12 @@ const RemindersPage = () => {
 
     const hasWaiting = isOpenView && (waiting.gates.length > 0 || waiting.cards.length > 0);
 
+    const hasTray = waiting.tray.lines.length > 0 || Boolean(waiting.tray.lastBatch);
+
     const dialogError = saveFailed ? reminders.error : null;
 
     return (
-        <main className="reminders-page">
+        <main className={hasTray ? 'reminders-page reminders-page--tray' : 'reminders-page'}>
             <header className="places-header">
                 <h1>Reminders</h1>
                 <button type="button" className="neon-button" onClick={() => openDialog({ kind: 'form', reminder: null })}>
@@ -265,6 +268,8 @@ const RemindersPage = () => {
                     />
                 )}
             </div>
+
+            <TrayBar tray={waiting.tray} timeZone={waiting.timeZone} now={now} onUndo={waiting.undo} onSend={waiting.send} />
 
             {dialog?.kind === 'form' && (
                 <FormDialog

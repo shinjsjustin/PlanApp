@@ -51,6 +51,7 @@ beforeEach(() => {
         status: 'ready', timeZone: 'America/Los_Angeles', gates: [], cards: [], tray: { lines: [] }, error: null,
         done: jest.fn().mockResolvedValue(), reply: jest.fn().mockResolvedValue(), later: jest.fn().mockResolvedValue(),
         press: jest.fn().mockResolvedValue(),
+        undo: jest.fn().mockResolvedValue(), send: jest.fn().mockResolvedValue(),
     };
     useWaiting.mockImplementation(() => waiting);
     useReminders.mockImplementation(() => hook);
@@ -559,6 +560,75 @@ describe('RemindersPage', () => {
             await openGate();
             await userEvent.click(screen.getByRole('button', { name: 'Hold' }));
             expect(await screen.findByText('Reason is too long')).toBeInTheDocument();
+        });
+    });
+
+    describe('tray bar', () => {
+        const NOW_PLUS_24 = () => new Date(Date.now() + 24 * 60 * 1000 - 1000).toISOString();
+        const lines = [
+            { id: 'l1', kind: 'done', title: 'Pick venue', replyText: null },
+            { id: 'l2', kind: 'reply', title: 'Book band', replyText: 'Friday works' },
+        ];
+        const fillTray = () => {
+            waiting.tray = { lines, autoSendAt: NOW_PLUS_24(), lastBatch: null };
+        };
+
+        test('closed bar counts the lines and the auto-send time', () => {
+            fillTray();
+            render(<RemindersPage />);
+            expect(screen.getByText('2 ready for Bourne \u00B7 sends on its own in 24 min')).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Send to Bourne' })).not.toBeInTheDocument();
+        });
+
+        test('opening lists each line with its reply, Undo calls undo with the line id', async () => {
+            fillTray();
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: 'Open tray' }));
+            expect(screen.getByText('Done: Pick venue')).toBeInTheDocument();
+            expect(screen.getByText('Reply on Book band: Friday works')).toBeInTheDocument();
+            expect(screen.getByText('Friday works')).toBeInTheDocument();
+            await userEvent.click(screen.getAllByRole('button', { name: 'Undo' })[1]);
+            expect(waiting.undo).toHaveBeenCalledWith('l2');
+        });
+
+        test('Send to Bourne calls send', async () => {
+            fillTray();
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: 'Open tray' }));
+            await userEvent.click(screen.getByRole('button', { name: 'Send to Bourne' }));
+            expect(waiting.send).toHaveBeenCalledWith();
+        });
+
+        test('a failed send shows its message', async () => {
+            fillTray();
+            waiting.send.mockRejectedValue(new Error('Bourne is away'));
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: 'Open tray' }));
+            await userEvent.click(screen.getByRole('button', { name: 'Send to Bourne' }));
+            expect(await screen.findByText('Bourne is away')).toBeInTheDocument();
+        });
+
+        test('a failed undo shows its message', async () => {
+            fillTray();
+            waiting.undo.mockRejectedValue(new Error('Line is gone'));
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: 'Open tray' }));
+            await userEvent.click(screen.getAllByRole('button', { name: 'Undo' })[0]);
+            expect(await screen.findByText('Line is gone')).toBeInTheDocument();
+        });
+
+        test('with no lines a last batch shows only the sent label', () => {
+            waiting.tray = { lines: [], autoSendAt: null, lastBatch: { sentAt: '2000-01-01T00:00:00.000Z', receivedAt: '2000-01-01T00:01:00.000Z' } };
+            render(<RemindersPage />);
+            expect(screen.getByText('Bourne got it')).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Open tray' })).not.toBeInTheDocument();
+        });
+
+        test('with no lines and no batch nothing shows', () => {
+            waiting.tray = { lines: [], autoSendAt: null, lastBatch: null };
+            render(<RemindersPage />);
+            expect(screen.queryByRole('button', { name: 'Open tray' })).not.toBeInTheDocument();
+            expect(screen.queryByText(/ready for Bourne/)).not.toBeInTheDocument();
         });
     });
 });
