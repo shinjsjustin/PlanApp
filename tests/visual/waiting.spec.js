@@ -72,4 +72,38 @@ test.describe('waiting', () => {
             await shot(page, 'reminders-desktop-reject');
         }
     });
+
+    test('tray states', async ({ page }, testInfo) => {
+        const isPhone = testInfo.project.name === 'iphone';
+        const label = isPhone ? 'phone' : 'desktop';
+        await page.setViewportSize(VIEWPORTS[label]);
+        await guardReadOnly(page);
+
+        await openList(page);
+        await expect(page.getByText(/2 ready for Bourne/)).toBeVisible();
+        // The fixed bottom nav would hide the bar in a full-page phone shot, so it stays.
+        await shot(page, `tray-${label}-closed`);
+        await page.getByRole('button', { name: 'Open tray' }).click();
+        await expect(page.getByRole('button', { name: 'Send to Bourne' })).toBeVisible();
+        await shot(page, `tray-${label}-open`);
+
+        const showBatch = async (receivedAt) => {
+            await page.route('**/api/waiting', async (route) => {
+                const response = await route.fetch();
+                const body = await response.json();
+                const lastBatch = { id: 1, text: '', lines: [], sentAt: new Date().toISOString(), sentBy: 'justin', receivedAt };
+                await route.fulfill({ response, json: { ...body, data: { ...body.data, tray: { lines: [], autoSendAt: null, lastBatch } } } });
+            });
+            await openList(page);
+        };
+
+        await showBatch(null);
+        await expect(page.getByText(/^Sent /)).toBeVisible();
+        await shot(page, `tray-${label}-sent`);
+        await page.unroute('**/api/waiting');
+
+        await showBatch(new Date().toISOString());
+        await expect(page.getByText('Bourne got it')).toBeVisible();
+        await shot(page, `tray-${label}-got`);
+    });
 });

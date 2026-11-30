@@ -80,6 +80,12 @@ const WAITING_CARDS = [
     { id: 'visual-photos', title: 'Choose photos for the album', weight: 'whenever', area: 'Family', body: 'Forty photos are ready to look at.', link: 'https://example.test/photos' },
 ];
 
+/** Two more cards: Justin answers them in the seed, so the tray holds two lines. */
+const TRAY_CARDS = [
+    { id: 'visual-tray-done', title: 'Confirm the rotor bearings arrived', weight: 'week', area: 'Work', body: 'The box came on Tuesday.', link: 'https://example.test/bearings' },
+    { id: 'visual-tray-reply', title: 'Choose a colour for the study', weight: 'whenever', area: 'House', body: 'Three paint samples are on the wall.', link: 'https://example.test/paint' },
+];
+
 /** Three gates: one closing in about 3 hours, one in about 90 minutes, and one pressed hold. */
 const waitingGates = () => [
     { id: 'visual-gate-plan', title: 'Plan the trip to Seoul', kind: 'plan', area: 'Travel', ahead: 'Book the flights for the 12th.', ifNothing: 'The flights are booked anyway.', closesAt: new Date(Date.now() + 3 * MS_PER_HOUR).toISOString() },
@@ -91,6 +97,9 @@ const waitingGates = () => [
 const seedWaiting = async (send) => {
     await send('put', 'waiting/settings', { timeZone: RHYTHM_ZONE });
     for (const { id, ...card } of WAITING_CARDS) await send('put', `waiting/cards/${id}`, card, AS_BOURNE);
+    for (const { id, ...card } of TRAY_CARDS) await send('put', `waiting/cards/${id}`, card, AS_BOURNE);
+    await send('post', 'waiting/cards/visual-tray-done/done', {});
+    await send('post', 'waiting/cards/visual-tray-reply/reply', { text: 'The second sample, please.' });
     for (const { id, ...gate } of waitingGates()) await send('put', `waiting/gates/${id}`, gate, AS_BOURNE);
     await send('post', 'waiting/gates/visual-gate-held/press', { choice: 'hold' });
 };
