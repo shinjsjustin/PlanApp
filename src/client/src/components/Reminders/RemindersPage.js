@@ -7,6 +7,7 @@ import { groupByDue } from '../../lib/reminderGroups';
 import { todayKey } from '../../lib/dates';
 import FormDialog, { confirmDiscard } from '../AddressBook/FormDialog';
 import CardPanel from './CardPanel';
+import GatePanel from './GatePanel';
 import GateRow from './GateRow';
 import PushButton from './PushButton';
 import ReminderForm from './ReminderForm';
@@ -119,6 +120,9 @@ const RemindersPage = () => {
 
     const openItem = (kind) => (item) => setOpened({ kind, id: item.id });
 
+    // The hook reloads on window focus; a closed gate needs the same refresh.
+    const reloadWaiting = () => window.dispatchEvent(new Event('focus'));
+
     const closePanel = useCallback(() => setOpened(null), []);
 
     const editReminder = (target) => {
@@ -127,6 +131,7 @@ const RemindersPage = () => {
     };
 
     const openedReminder = opened?.kind === 'reminder' ? reminders.reminders.find((r) => r.id === opened.id) : null;
+    const openedGate = opened?.kind === 'gate' ? waiting.gates.find((g) => g.id === opened.id) : null;
     const openedCard = opened?.kind === 'card' ? waiting.cards.find((c) => c.id === opened.id) : null;
 
     const renderList = (items) => (
@@ -234,6 +239,17 @@ const RemindersPage = () => {
                         error={reminders.error}
                         actions={reminders}
                         onEdit={editReminder}
+                        onClose={closePanel}
+                    />
+                )}
+                {openedGate && (
+                    <GatePanel
+                        key={openedGate.id}
+                        gate={openedGate}
+                        now={now}
+                        timeZone={waiting.timeZone}
+                        onPress={waiting.press}
+                        onClosed={reloadWaiting}
                         onClose={closePanel}
                     />
                 )}

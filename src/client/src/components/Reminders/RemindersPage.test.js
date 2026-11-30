@@ -6,6 +6,7 @@ import RemindersPage from './RemindersPage';
 import useReminders from '../../hooks/useReminders';
 import usePlaces from '../../hooks/usePlaces';
 import useWaiting from '../../hooks/useWaiting';
+import { ApiError } from '../../lib/api';
 
 jest.mock('../../hooks/useReminders');
 jest.mock('../../hooks/usePlaces');
@@ -49,6 +50,7 @@ beforeEach(() => {
     waiting = {
         status: 'ready', timeZone: 'America/Los_Angeles', gates: [], cards: [], tray: { lines: [] }, error: null,
         done: jest.fn().mockResolvedValue(), reply: jest.fn().mockResolvedValue(), later: jest.fn().mockResolvedValue(),
+        press: jest.fn().mockResolvedValue(),
     };
     useWaiting.mockImplementation(() => waiting);
     useReminders.mockImplementation(() => hook);
@@ -465,6 +467,73 @@ describe('RemindersPage', () => {
             await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
             await userEvent.click(screen.getByRole('button', { name: 'Done' }));
             expect(await within(screen.getByRole('complementary')).findByRole('alert')).toHaveTextContent('Reminder is not open');
+        });
+    });
+
+    describe('gate panel', () => {
+        const gate = {
+            id: 'g1', title: 'Plan the trip', area: 'Travel', outcome: null, ahead: 'Book flights',
+            ifNothing: 'Keep the dates', closesAt: '2999-01-01T17:00:00.000Z',
+        };
+        const openGate = async () => {
+            waiting.gates = [gate];
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: /Plan the trip/ }));
+            return screen.getByRole('complementary');
+        };
+
+        test('tapping a gate shows what goes ahead, the default and the time', async () => {
+            const panel = await openGate();
+            expect(within(panel).getByText('What goes ahead')).toBeInTheDocument();
+            expect(within(panel).getByText('Book flights')).toBeInTheDocument();
+            expect(within(panel).getByText('If you do nothing')).toBeInTheDocument();
+            expect(within(panel).getByText('Keep the dates')).toBeInTheDocument();
+            expect(within(panel).getByText('It goes ahead at 9:00 AM.')).toBeInTheDocument();
+        });
+
+        test('Green presses at once and closes the panel', async () => {
+            await openGate();
+            await userEvent.click(screen.getByRole('button', { name: 'Green' }));
+            expect(waiting.press).toHaveBeenCalledWith('g1', 'green', undefined);
+            await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
+        });
+
+        test('Hold presses at once and keeps the panel open', async () => {
+            await openGate();
+            await userEvent.click(screen.getByRole('button', { name: 'Hold' }));
+            expect(waiting.press).toHaveBeenCalledWith('g1', 'hold', undefined);
+            expect(screen.getByRole('complementary')).toBeInTheDocument();
+        });
+
+        test('Reject asks Why? and sends the reason, only when not blank', async () => {
+            await openGate();
+            await userEvent.click(screen.getByRole('button', { name: 'Reject' }));
+            expect(waiting.press).not.toHaveBeenCalled();
+            const send = screen.getByRole('button', { name: 'Reject' });
+            expect(send).toBeDisabled();
+            await userEvent.type(screen.getByLabelText('Why?'), '  Too dear ');
+            await userEvent.click(send);
+            expect(waiting.press).toHaveBeenCalledWith('g1', 'reject', 'Too dear');
+            await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
+        });
+
+        test('a 409 shows the closed message and reloads the list', async () => {
+            const onFocus = jest.fn();
+            window.addEventListener('focus', onFocus);
+            waiting.press.mockRejectedValue(new ApiError('gate_closed', 409));
+            await openGate();
+            await userEvent.click(screen.getByRole('button', { name: 'Green' }));
+            expect(await screen.findByText('This gate has closed.')).toBeInTheDocument();
+            expect(onFocus).toHaveBeenCalled();
+            expect(screen.getByRole('complementary')).toBeInTheDocument();
+            window.removeEventListener('focus', onFocus);
+        });
+
+        test('another failure shows its message', async () => {
+            waiting.press.mockRejectedValue(new ApiError('Reason is too long', 400));
+            await openGate();
+            await userEvent.click(screen.getByRole('button', { name: 'Hold' }));
+            expect(await screen.findByText('Reason is too long')).toBeInTheDocument();
         });
     });
 });
