@@ -74,6 +74,40 @@ const livedToday = (now = new Date()) =>
 const localDayOffset = (days, now = new Date()) =>
     localToday(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
 
+const OLDER_FRONTIER_DAYS = 14;
+const AS_BOURNE = { 'X-Actor': 'bourne' };
+
+/** Fills the project's Overview and Notes tabs through the API, so the shots show every card. */
+const seedOverview = async (send, projectId, layerId) => {
+    const base = `projects/${projectId}`;
+
+    await send('put', `${base}/purpose`, {
+        purpose: 'Build and ship the rotor assembly to Western Digital, on time and inside budget.',
+    });
+    await send('post', `${base}/blockers`, { title: 'Waiting on the rotor bearings', detail: 'Supplier quoted two weeks.' });
+    await send('post', `${base}/blockers`, { title: 'Need sign-off on the test stand', detail: null });
+
+    const newest = await send('post', `layers/${layerId}/sequences`, {});
+    await send('patch', `sequences/${newest.id}`, { title: `Frontier ${todayTitle()}` });
+    const older = await send('post', `layers/${layerId}/sequences`, {});
+    await send('patch', `sequences/${older.id}`, {
+        title: `Frontier ${todayTitle(new Date(Date.now() - OLDER_FRONTIER_DAYS * 24 * 3600 * 1000))}`,
+    });
+
+    const newestTodos = [];
+    for (const text of ['Order the bearings', 'Mount the rotor on the stand', 'Run the balance test']) {
+        newestTodos.push(await send('post', `${base}/todos`, { text, sequenceId: newest.id }));
+    }
+    await send('post', `${base}/todos`, { text: 'Draft the first plan', sequenceId: older.id });
+    await send('post', `${base}/todos`, { text: 'Measure the rotor', sequenceId: older.id });
+    await send('patch', `todos/${newestTodos[0].id}`, { status: 'complete' });
+
+    await send('post', `${base}/notes`, { text: 'Supplier call\nThey can ship the bearings on the 12th if we pay for air freight.' });
+    await send('post', `${base}/notes`, { text: 'Test stand ideas\nUse the steel frame from the garage.\nCheck the bolt sizes first.' });
+
+    await send('post', `${base}/changes`, { text: 'Checked supplier prices', source: 'bourne-nightly' }, AS_BOURNE);
+};
+
 /**
  * Recreates the visual user in the test database and fills it, through the API,
  * with data that exercises the awkward layouts. Returns the user's token.
@@ -97,7 +131,8 @@ const seedLocal = async () => {
             Authorization: `Bearer ${login.token}`,
             'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone,
         };
-        const send = async (method, url, data) => dataOf(await api[method](url, { headers, data }));
+        const send = async (method, url, data, extraHeaders = {}) =>
+            dataOf(await api[method](url, { headers: { ...headers, ...extraHeaders }, data }));
 
         // Grey project: a title and nothing else.
         await send('post', 'projects', { title: 'Empty grey project' });
@@ -123,6 +158,8 @@ const seedLocal = async () => {
             sequenceId: sequence.id,
         });
         await send('post', `projects/${project.id}/todos`, { text: 'Loose unorganized to-do' });
+
+        await seedOverview(send, project.id, layerId);
 
         const day = await send('post', 'calendar/days', {});
         await send('post', 'calendar/notes', {
