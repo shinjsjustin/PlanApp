@@ -29,6 +29,7 @@ const placeEventsRoutes = require('./routes/placeEvents');
 const combinationsRoutes = require('./routes/combinations');
 const livedRoutes = require('./routes/lived');
 const rhythmRoutes = require('./routes/rhythm');
+const waitingRoutes = require('./routes/waiting');
 const legalRoutes = require('./routes/legal');
 
 const isAuth = require('./middleware/isAuth');
@@ -37,6 +38,7 @@ const { respond, errorHandler } = require('./middleware/respond');
 const requiredEnv = require('./lib/requiredEnv');
 const { isPushConfigured } = require('./lib/push/sendPush');
 const { startScheduler } = require('./lib/push/scheduler');
+const { startWaitingScheduler } = require('./lib/waitingScheduler');
 
 dotenv.config();
 
@@ -103,6 +105,7 @@ app.use('/api/reminders', isAuth, respond, remindersRoutes);
 app.use('/api/chores', isAuth, respond, choresRoutes);
 app.use('/api/lived', isAuth, respond, livedRoutes);
 app.use('/api/rhythm', isAuth, respond, rhythmRoutes);
+app.use('/api/waiting', isAuth, respond, waitingRoutes);
 app.use('/api/push', isAuth, respond, pushRoutes);
 app.use('/api/device-tokens', isAuth, respond, deviceTokensRoutes);
 app.use('/api/combinations', isAuth, respond, combinationsRoutes);
@@ -142,6 +145,8 @@ if (require.main === module) {
 
     if (isPushConfigured()) startScheduler();
     else console.warn('Push is off: VAPID settings are not configured');
+
+    startWaitingScheduler();
 }
 
 module.exports = app;
