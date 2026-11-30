@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { render, screen, within, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import RemindersPage from './RemindersPage';
@@ -46,13 +46,21 @@ beforeEach(() => {
         dismiss: jest.fn().mockResolvedValue(true), reopen: jest.fn().mockResolvedValue(true),
         snooze: jest.fn().mockResolvedValue(true), reload: jest.fn(),
     };
-    waiting = { status: 'ready', timeZone: 'America/Los_Angeles', gates: [], cards: [], tray: { lines: [] }, error: null };
+    waiting = {
+        status: 'ready', timeZone: 'America/Los_Angeles', gates: [], cards: [], tray: { lines: [] }, error: null,
+        done: jest.fn().mockResolvedValue(), reply: jest.fn().mockResolvedValue(), later: jest.fn().mockResolvedValue(),
+    };
     useWaiting.mockImplementation(() => waiting);
     useReminders.mockImplementation(() => hook);
     usePlaces.mockReturnValue({ status: 'ready', places: [HOME, SHOP], error: null });
 });
 
 afterEach(() => window.history.replaceState(null, '', '/'));
+
+const openEdit = async () => {
+    await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+};
 
 const lastQuery = () => useReminders.mock.calls[useReminders.mock.calls.length - 1][0];
 
@@ -116,7 +124,7 @@ describe('RemindersPage', () => {
 
     test('Edit opens the form with the reminder and saves through edit', async () => {
         render(<RemindersPage />);
-        await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
+        await openEdit();
         expect(screen.getByText('form for Buy milk')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Save' }));
         expect(hook.edit).toHaveBeenCalledWith(1, { title: 'Saved' });
@@ -127,7 +135,7 @@ describe('RemindersPage', () => {
         const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
         render(<RemindersPage />);
         expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
+        await openEdit();
         await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
         expect(confirm).toHaveBeenCalledWith('Delete this reminder?');
         expect(hook.remove).not.toHaveBeenCalled();
@@ -328,6 +336,135 @@ describe('RemindersPage', () => {
             render(<RemindersPage />);
             expect(screen.getByText('Alpha')).toBeInTheDocument();
             expect(screen.queryByText('No reminders here.')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('item panel', () => {
+        const card = { id: 'c1', title: 'Pick venue', body: 'Choose one', area: 'Events', link: 'https://x.test/a', weight: 'week', createdAt: '2000-01-01T00:00:00.000Z' };
+        const openCard = async () => {
+            waiting.cards = [card];
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: /Pick venue/ }));
+            return screen.getByRole('complementary');
+        };
+
+        test('tapping a card opens its panel with details, link and the three actions', async () => {
+            const panel = await openCard();
+            expect(within(panel).getByText('Area: Events')).toBeInTheDocument();
+            expect(within(panel).getByText(/^Since /)).toBeInTheDocument();
+            expect(within(panel).getByRole('link')).toHaveAttribute('href', 'https://x.test/a');
+            for (const name of ['Done', 'Reply', 'Later', 'Close']) {
+                expect(within(panel).getByRole('button', { name })).toBeInTheDocument();
+            }
+        });
+
+        test('Escape and Close shut the panel', async () => {
+            await openCard();
+            await userEvent.keyboard('{Escape}');
+            expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', { name: /Pick venue/ }));
+            await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+            expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+        });
+
+        test('Done calls done for the card and closes the panel', async () => {
+            await openCard();
+            await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+            expect(waiting.done).toHaveBeenCalledWith('c1');
+            await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
+        });
+
+        test('Reply sends the typed text with Add to tray', async () => {
+            await openCard();
+            await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
+            expect(screen.getByRole('button', { name: 'Add to tray' })).toBeDisabled();
+            await userEvent.type(screen.getByLabelText('Your reply'), 'Hall B');
+            await userEvent.click(screen.getByRole('button', { name: 'Add to tray' }));
+            expect(waiting.reply).toHaveBeenCalledWith('c1', 'Hall B');
+            await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
+        });
+
+        test('Later on a card calls later with the next-day time', async () => {
+            await openCard();
+            await userEvent.click(screen.getByRole('button', { name: 'Later' }));
+            await userEvent.click(screen.getByRole('button', { name: 'Tomorrow' }));
+            expect(waiting.later).toHaveBeenCalledTimes(1);
+            const [id, until] = waiting.later.mock.calls[0];
+            expect(id).toBe('c1');
+            expect(new Date(until).getHours()).toBe(9);
+            expect(new Date(until) > new Date()).toBe(true);
+        });
+
+        test('Pick a date sends nine in the morning on that date', async () => {
+            await openCard();
+            await userEvent.click(screen.getByRole('button', { name: 'Later' }));
+            await userEvent.click(screen.getByRole('button', { name: 'Pick a date' }));
+            fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2999-03-04' } });
+            expect(waiting.later).toHaveBeenCalledWith('c1', new Date(2999, 2, 4, 9).toISOString());
+        });
+
+        test('a failed card action shows its message and keeps the panel open', async () => {
+            waiting.done.mockRejectedValue(new Error('Card is not open'));
+            const panel = await openCard();
+            await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+            expect(await within(panel).findByRole('alert')).toHaveTextContent('Card is not open');
+            expect(screen.getByRole('complementary')).toBeInTheDocument();
+        });
+
+        test('a reminder panel Done calls done and closes', async () => {
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
+            await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+            expect(hook.done).toHaveBeenCalledWith(1);
+            await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
+        });
+
+        test('a reminder Later calls snooze with the chosen time', async () => {
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
+            await userEvent.click(screen.getByRole('button', { name: 'Later' }));
+            await userEvent.click(screen.getByRole('button', { name: 'Next week' }));
+            expect(hook.snooze).toHaveBeenCalledTimes(1);
+            const [id, until] = hook.snooze.mock.calls[0];
+            expect(id).toBe(1);
+            expect(new Date(until).getDay()).toBe(1);
+        });
+
+        test('Dismiss asks first; No keeps it, Yes dismisses', async () => {
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
+            await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+            expect(screen.getByText('Are you sure?')).toBeInTheDocument();
+            expect(hook.dismiss).not.toHaveBeenCalled();
+            await userEvent.click(screen.getByRole('button', { name: 'No' }));
+            expect(hook.dismiss).not.toHaveBeenCalled();
+            await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+            await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
+            expect(hook.dismiss).toHaveBeenCalledWith(1);
+        });
+
+        test('a closed reminder offers Reopen and a confirmed Delete', async () => {
+            hook.reminders = [reminder(1, 'Buy milk', 'done')];
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
+            expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', { name: 'Reopen' }));
+            expect(hook.reopen).toHaveBeenCalledWith(1);
+            await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
+            await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
+            await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+            expect(hook.remove).not.toHaveBeenCalled();
+            await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
+            expect(hook.remove).toHaveBeenCalledWith(1);
+        });
+
+        test('a failed reminder action shows the hook error in the panel', async () => {
+            hook.done.mockResolvedValue(false);
+            hook.error = 'Reminder is not open';
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
+            await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+            expect(await within(screen.getByRole('complementary')).findByRole('alert')).toHaveTextContent('Reminder is not open');
         });
     });
 });

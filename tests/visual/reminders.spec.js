@@ -21,15 +21,18 @@ test.describe('reminders page', () => {
         }
     });
 
-    test('reminders open cards have no Delete button', async ({ page }) => {
+    test('reminders open panel has no Delete button', async ({ page }) => {
         await openReminders(page);
-        await expect(page.locator('.reminder-row').getByRole('button', { name: 'Edit' }).first()).toBeVisible();
-        await expect(page.locator('.reminder-row').getByRole('button', { name: 'Delete' })).toHaveCount(0);
+        await page.locator('.reminder-row-button').first().click();
+        const panel = page.getByRole('complementary');
+        await expect(panel.getByRole('button', { name: 'Edit' })).toBeVisible();
+        await expect(panel.getByRole('button', { name: 'Delete' })).toHaveCount(0);
     });
 
     test('reminders edit form offers Delete', async ({ page }) => {
         await openReminders(page);
-        await page.getByRole('button', { name: 'Edit' }).first().click();
+        await page.locator('.reminder-row-button').first().click();
+        await page.getByRole('complementary').getByRole('button', { name: 'Edit' }).click();
         await expect(page.getByRole('dialog').getByRole('button', { name: 'Delete' })).toBeVisible();
     });
 
