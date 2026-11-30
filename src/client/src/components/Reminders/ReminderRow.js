@@ -5,9 +5,9 @@ import '../Styling/Reminders.css';
 
 const TRIGGER_LABELS = { arrive: 'Arrive', leave: 'Leave' };
 
-export default function ReminderRow({ reminder, onDone, onDismiss, onSnooze, onReopen, onEdit, onDelete }) {
+export default function ReminderRow({ reminder, onOpen }) {
     const { title, place, subcategory, person, project, todo, dueDate, dueTime, alertAt, trigger, priority,
-        snoozedUntil, repeat, overdue, status } = reminder;
+        snoozedUntil, repeat, overdue } = reminder;
     const details = Object.entries({
         place: place && place.label,
         subcategory: subcategory && subcategory.label,
@@ -20,35 +20,24 @@ export default function ReminderRow({ reminder, onDone, onDismiss, onSnooze, onR
         repeat: formatRepeat(repeat),
         snoozed: snoozedUntil && `Snoozed until ${formatAlert(snoozedUntil)}`,
     }).filter(([, text]) => text);
-    const act = (handler) => () => handler(reminder);
 
     return (
         <li className="reminder-row">
-            <div className="reminder-title">
-                <span>{title}</span>
-                {priority === 'high' && <span className="reminder-badge">High priority</span>}
-                {overdue && <span className="reminder-badge reminder-badge--overdue">Overdue</span>}
-            </div>
-            {details.length > 0 && (
-                <ul className="reminder-details">
-                    {details.map(([field, text]) => <li key={field}>{text}</li>)}
-                </ul>
-            )}
-            <div className="reminder-actions">
-                {status === 'open' ? (
-                    <>
-                        <button type="button" onClick={act(onDone)}>Done</button>
-                        <button type="button" onClick={act(onDismiss)}>Dismiss</button>
-                        <button type="button" onClick={act(onSnooze)}>Snooze</button>
-                        <button type="button" onClick={act(onEdit)}>Edit</button>
-                    </>
-                ) : (
-                    <>
-                        <button type="button" onClick={act(onReopen)}>Reopen</button>
-                        <button type="button" onClick={act(onDelete)}>Delete</button>
-                    </>
-                )}
-            </div>
+            <button type="button" className="reminder-row-button" onClick={() => onOpen(reminder)}>
+                <span className="reminder-row-text">
+                    <span className="reminder-title">
+                        <span>{title}</span>
+                        {priority === 'high' && <span className="reminder-badge">High priority</span>}
+                        {overdue && <span className="reminder-badge reminder-badge--overdue">Overdue</span>}
+                    </span>
+                    {details.length > 0 && (
+                        <span className="reminder-details">
+                            {details.map(([field, text]) => <span key={field}>{text}</span>)}
+                        </span>
+                    )}
+                </span>
+                <span className="row-arrow" aria-hidden="true">&gt;</span>
+            </button>
         </li>
     );
 }

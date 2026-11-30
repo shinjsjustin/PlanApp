@@ -35,9 +35,7 @@ const bare = {
     dueDate: null, dueTime: null, timeZone: 'UTC', alertAt: null, trigger: 'none', priority: 'normal',
     status: 'open', snoozedUntil: null, repeat: { rule: 'none', every: null, weekdays: [] }, overdue: false,
 };
-const handlers = () => ({
-    onDone: jest.fn(), onDismiss: jest.fn(), onSnooze: jest.fn(), onReopen: jest.fn(), onEdit: jest.fn(), onDelete: jest.fn(),
-});
+const handlers = () => ({ onOpen: jest.fn() });
 
 it('shows every field of a fully set reminder', () => {
     const { container } = render(<ReminderRow reminder={full} {...handlers()} />);
@@ -48,40 +46,20 @@ it('shows every field of a fully set reminder', () => {
         'Snoozed until Tue 3 Nov, 09:00', 'Overdue'].forEach((s) => expect(text).toContain(s));
 });
 
-it('renders unset fields as nothing and no badges', () => {
+it('renders unset fields as nothing and no badges, ending in an arrow', () => {
     const { container } = render(<ReminderRow reminder={bare} {...handlers()} />);
 
-    expect(container.textContent).toBe('PlainDoneDismissSnoozeEdit');
+    expect(container.textContent).toBe('Plain>');
 });
 
-it('calls the matching prop with the reminder from each open button', () => {
-    const h = handlers();
-    render(<ReminderRow reminder={full} {...h} />);
-
-    [['Done', 'onDone'], ['Dismiss', 'onDismiss'], ['Snooze', 'onSnooze'], ['Edit', 'onEdit']]
-        .forEach(([name, prop]) => {
-            fireEvent.click(screen.getByRole('button', { name }));
-            expect(h[prop]).toHaveBeenCalledWith(full);
-        });
-    expect(screen.queryByRole('button', { name: 'Reopen' })).toBeNull();
-});
-
-it('offers only Done, Dismiss, Snooze and Edit on an open row', () => {
-    render(<ReminderRow reminder={full} {...handlers()} />);
-
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Done', 'Dismiss', 'Snooze', 'Edit']);
-});
-
-it.each(['done', 'dismissed'])('offers only Reopen and Delete on a %s row', (status) => {
+it.each(['open', 'done', 'dismissed'])('is one button that opens the %s reminder', (status) => {
     const h = handlers();
     const reminder = { ...bare, status };
     render(<ReminderRow reminder={reminder} {...h} />);
 
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Reopen', 'Delete']);
-    fireEvent.click(screen.getByRole('button', { name: 'Reopen' }));
-    expect(h.onReopen).toHaveBeenCalledWith(reminder);
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(h.onDelete).toHaveBeenCalledWith(reminder);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button'));
+    expect(h.onOpen).toHaveBeenCalledWith(reminder);
 });
 
 it('raises no duplicate-key warning when place and subcategory share a label', () => {

@@ -5,9 +5,11 @@ import userEvent from '@testing-library/user-event';
 import RemindersPage from './RemindersPage';
 import useReminders from '../../hooks/useReminders';
 import usePlaces from '../../hooks/usePlaces';
+import useWaiting from '../../hooks/useWaiting';
 
 jest.mock('../../hooks/useReminders');
 jest.mock('../../hooks/usePlaces');
+jest.mock('../../hooks/useWaiting');
 jest.mock('./PushButton', () => () => <p>push button</p>);
 jest.mock('./SubcategoryManager', () => ({ placeId, onChanged }) => (
     <div>
@@ -34,6 +36,7 @@ const reminder = (id, title, status = 'open') => ({
 });
 
 let hook;
+let waiting;
 
 beforeEach(() => {
     hook = {
@@ -43,6 +46,8 @@ beforeEach(() => {
         dismiss: jest.fn().mockResolvedValue(true), reopen: jest.fn().mockResolvedValue(true),
         snooze: jest.fn().mockResolvedValue(true), reload: jest.fn(),
     };
+    waiting = { status: 'ready', timeZone: 'America/Los_Angeles', gates: [], cards: [], tray: { lines: [] }, error: null };
+    useWaiting.mockImplementation(() => waiting);
     useReminders.mockImplementation(() => hook);
     usePlaces.mockReturnValue({ status: 'ready', places: [HOME, SHOP], error: null });
 });
@@ -91,7 +96,7 @@ describe('RemindersPage', () => {
 
     test('New reminder saves through add and closes on success', async () => {
         render(<RemindersPage />);
-        await userEvent.click(screen.getByRole('button', { name: 'New reminder' }));
+        await userEvent.click(screen.getByRole('button', { name: '+ New' }));
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Save' }));
         expect(hook.add).toHaveBeenCalledWith({ title: 'Saved' });
@@ -102,7 +107,7 @@ describe('RemindersPage', () => {
         hook.add.mockResolvedValue(false);
         hook.error = 'Title is too long';
         render(<RemindersPage />);
-        await userEvent.click(screen.getByRole('button', { name: 'New reminder' }));
+        await userEvent.click(screen.getByRole('button', { name: '+ New' }));
         await userEvent.click(screen.getByRole('button', { name: 'Save' }));
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         expect(await within(screen.getByRole('dialog')).findByText('Title is too long')).toBeInTheDocument();
@@ -111,7 +116,7 @@ describe('RemindersPage', () => {
 
     test('Edit opens the form with the reminder and saves through edit', async () => {
         render(<RemindersPage />);
-        await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+        await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
         expect(screen.getByText('form for Buy milk')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Save' }));
         expect(hook.edit).toHaveBeenCalledWith(1, { title: 'Saved' });
@@ -122,7 +127,7 @@ describe('RemindersPage', () => {
         const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
         render(<RemindersPage />);
         expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+        await userEvent.click(screen.getByRole('button', { name: /Buy milk/ }));
         await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
         expect(confirm).toHaveBeenCalledWith('Delete this reminder?');
         expect(hook.remove).not.toHaveBeenCalled();
@@ -134,63 +139,19 @@ describe('RemindersPage', () => {
         confirm.mockRestore();
     });
 
-    test('Delete on a done row removes only after confirming', async () => {
-        hook.reminders = [reminder(5, 'Old task', 'done')];
-        const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
-        render(<RemindersPage />);
-        await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
-        expect(confirm).toHaveBeenCalledWith('Delete this reminder?');
-        expect(hook.remove).not.toHaveBeenCalled();
-        confirm.mockReturnValue(true);
-        await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
-        expect(hook.remove).toHaveBeenCalledWith(5);
-        confirm.mockRestore();
-    });
-
     test('the new reminder form offers no Delete', async () => {
         render(<RemindersPage />);
-        await userEvent.click(screen.getByRole('button', { name: 'New reminder' }));
+        await userEvent.click(screen.getByRole('button', { name: '+ New' }));
         expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     });
 
-    test('Done and Dismiss call their actions', async () => {
+    test('shows the waiting error on the page', () => {
+        waiting.error = 'Waiting is down';
         render(<RemindersPage />);
-        await userEvent.click(screen.getByRole('button', { name: 'Done' }));
-        expect(hook.done).toHaveBeenCalledWith(1);
-        await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-        expect(hook.dismiss).toHaveBeenCalledWith(1);
+        expect(screen.getByRole('alert')).toHaveTextContent('Waiting is down');
     });
 
-    test('Reopen calls reopen for a closed reminder', async () => {
-        hook.reminders = [reminder(5, 'Old', 'done')];
-        render(<RemindersPage />);
-        await userEvent.click(screen.getByRole('button', { name: 'Reopen' }));
-        expect(hook.reopen).toHaveBeenCalledWith(5);
-    });
-
-    test('Snooze opens the dialog and sends a future ISO instant, then closes', async () => {
-        render(<RemindersPage />);
-        await userEvent.click(screen.getByRole('button', { name: 'Snooze' }));
-        await userEvent.click(screen.getByRole('button', { name: '1 hour' }));
-        expect(hook.snooze).toHaveBeenCalledTimes(1);
-        const [id, until] = hook.snooze.mock.calls[0];
-        expect(id).toBe(1);
-        expect(until).toMatch(/^\d{4}-\d\d-\d\dT.*Z$/);
-        expect(new Date(until).getTime()).toBeGreaterThan(Date.now());
-        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    });
-
-    test('a failed snooze keeps the dialog open', async () => {
-        hook.snooze.mockResolvedValue(false);
-        hook.error = 'Already snoozed';
-        render(<RemindersPage />);
-        await userEvent.click(screen.getByRole('button', { name: 'Snooze' }));
-        await userEvent.click(screen.getByRole('button', { name: '1 hour' }));
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
-        expect(await within(screen.getByRole('dialog')).findByText('Already snoozed')).toBeInTheDocument();
-    });
-
-    test('a failed action shows the hook error on the page', async () => {
+    test('a failed action shows the hook error on the page', () => {
         hook.error = 'Reminder is not open';
         render(<RemindersPage />);
         expect(screen.getByRole('alert')).toHaveTextContent('Reminder is not open');
@@ -300,6 +261,8 @@ describe('RemindersPage', () => {
     describe('date groups', () => {
         const dated = (id, title, dueDate) => ({ ...reminder(id, title), dueDate });
         const headings = () => screen.queryAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+        const gate = { id: 'g1', title: 'Plan the trip', area: 'Travel', outcome: null, closesAt: '2999-01-01T05:00:00.000Z' };
+        const card = (id, title, weight) => ({ id, title, body: `Do ${title}`, weight, createdAt: '2000-01-01T00:00:00.000Z' });
 
         beforeEach(() => {
             hook.reminders = [dated(1, 'Late', '2000-01-01'), dated(2, 'Far', '2999-01-01'), reminder(3, 'Someday')];
@@ -324,6 +287,47 @@ describe('RemindersPage', () => {
             expect(headings()).toEqual([]);
             await userEvent.click(screen.getByRole('button', { name: 'Snoozed' }));
             expect(headings()).toEqual([]);
+        });
+
+        test('Open lists GATES, then WAITING ON YOU in API order, then the date groups', () => {
+            waiting.gates = [gate];
+            waiting.cards = [card('b', 'Beta', 'urgent'), card('a', 'Alpha', 'whenever')];
+            render(<RemindersPage />);
+            expect(headings()).toEqual(['GATES', 'WAITING ON YOU', 'Overdue', 'Upcoming', 'No date']);
+            const text = document.body.textContent;
+            expect(text.indexOf('Plan the trip')).toBeLessThan(text.indexOf('Beta'));
+            expect(text.indexOf('Beta')).toBeLessThan(text.indexOf('Alpha'));
+            expect(text.indexOf('Alpha')).toBeLessThan(text.indexOf('Late'));
+            expect(screen.getByText('Urgent')).toBeInTheDocument();
+            expect(screen.getByText('Whenever')).toBeInTheDocument();
+            expect(screen.getByText('Do Beta')).toBeInTheDocument();
+            expect(screen.getByText('Travel')).toBeInTheDocument();
+        });
+
+        test('a held gate shows Held and no countdown, an open one shows its close time', () => {
+            waiting.gates = [{ ...gate, outcome: 'held' }, { ...gate, id: 'g2', title: 'Other' }];
+            render(<RemindersPage />);
+            expect(screen.getAllByText('Held')).toHaveLength(1);
+            expect(screen.getAllByText(/^Closes /)).toHaveLength(1);
+        });
+
+        test('Snoozed and History show no gates or cards', async () => {
+            waiting.gates = [gate];
+            waiting.cards = [card('a', 'Alpha', 'week')];
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: 'Snoozed' }));
+            expect(screen.queryByText('Plan the trip')).not.toBeInTheDocument();
+            expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', { name: 'History' }));
+            expect(screen.queryByText('Plan the trip')).not.toBeInTheDocument();
+        });
+
+        test('gates and cards stand in for the empty message', () => {
+            hook.reminders = [];
+            waiting.cards = [card('a', 'Alpha', 'week')];
+            render(<RemindersPage />);
+            expect(screen.getByText('Alpha')).toBeInTheDocument();
+            expect(screen.queryByText('No reminders here.')).not.toBeInTheDocument();
         });
     });
 });

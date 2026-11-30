@@ -27,8 +27,7 @@
     overflow-wrap: anywhere;
 }
 
-.reminder-details li {
-    list-style: none;
+.reminder-details span {
     min-width: 0;
 }
 
@@ -44,10 +43,30 @@
     border-color: var(--color-danger);
 }
 
-.reminder-actions {
+.reminder-row-button {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--space-sm);
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.reminder-row-text {
+    display: block;
+    min-width: 0;
+}
+
+.row-arrow {
+    flex-shrink: 0;
+    font-size: var(--font-lg);
+    font-weight: bold;
 }
 
 .reminders-page {

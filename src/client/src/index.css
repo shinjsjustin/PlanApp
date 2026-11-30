@@ -15,6 +15,11 @@
   --color-warning-dark:   #B54708;
   --color-warning-light:  #FFF8E1;
 
+  /* Waiting: gates are amber, held and quiet text slate, urgent cards red-orange */
+  --amber:  #f2a92f;
+  --slate:  #8a97a0;
+  --urgent: #ff6a3d;
+
   /* Text */
   --text-primary:   #333;
   --text-secondary: #666;

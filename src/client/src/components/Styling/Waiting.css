@@ -1,0 +1,79 @@
+.waiting-heading {
+    margin: var(--space-md) 0 var(--space-sm);
+    font-size: var(--font-md);
+    letter-spacing: 0.05em;
+}
+
+.waiting-heading--gates {
+    color: var(--amber);
+}
+
+.waiting-heading--cards {
+    color: var(--text-glow);
+}
+
+.waiting-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    margin: 0;
+    padding: 0;
+}
+
+.waiting-row {
+    list-style: none;
+    background: var(--combo-surface-raised);
+    color: var(--text-glow);
+    border-radius: var(--radius-md);
+    overflow-wrap: anywhere;
+}
+
+.waiting-row--gate {
+    border-left: 4px solid var(--amber);
+}
+
+.waiting-row--card {
+    border-left: 4px solid var(--neon-blue);
+}
+
+.waiting-row .reminder-row-button {
+    padding: var(--space-md);
+}
+
+.waiting-title {
+    display: block;
+    font-weight: bold;
+}
+
+.waiting-line {
+    display: block;
+    margin-top: var(--space-xs);
+    color: var(--combo-empty);
+}
+
+.waiting-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
+    font-size: var(--font-sm);
+}
+
+.waiting-held {
+    color: var(--slate);
+    font-weight: bold;
+}
+
+.waiting-countdown {
+    color: var(--amber);
+}
+
+.waiting-weight--urgent {
+    color: var(--urgent);
+    font-weight: bold;
+}
+
+.waiting-weight--week,
+.waiting-weight--whenever {
+    color: var(--combo-empty);
+}
