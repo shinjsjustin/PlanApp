@@ -193,3 +193,49 @@
   .overview-slot--changes { order: 4; }
   .overview-slot--note { order: 5; }
 }
+
+.overview-empty {
+  margin: 0;
+  font-size: var(--font-base);
+  color: var(--text-muted);
+}
+
+.overview-ring-check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: var(--space-xs);
+  padding: 0;
+  background: none;
+  border: 2px solid var(--neon-blue);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.overview-change {
+  display: flex;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--neon-grid-line);
+}
+
+.overview-change-time {
+  flex: none;
+  min-width: 64px;
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.overview-note-title {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--font-md);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.overview-note-body {
+  margin: 0;
+  font-size: var(--font-base);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
