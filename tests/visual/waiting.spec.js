@@ -6,6 +6,7 @@ const { test, expect } = require('@playwright/test');
 const { guardReadOnly } = require('./session');
 
 const SCREENSHOT_DIR = 'visual-screenshots';
+const RENDERS_DIR = path.join('.handoffs', 'renders', 'IDEA-0035', 'P3');
 const VIEWPORTS = {
     desktop: { width: 1440, height: 900 },
     phone: { width: 390, height: 844 },
@@ -13,7 +14,10 @@ const VIEWPORTS = {
 
 const shot = async (page, name) => {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${name}.png`), fullPage: true });
+    fs.mkdirSync(RENDERS_DIR, { recursive: true });
+    const file = path.join(SCREENSHOT_DIR, `${name}.png`);
+    await page.screenshot({ path: file, fullPage: true });
+    fs.copyFileSync(file, path.join(RENDERS_DIR, `${name}.png`));
 };
 
 const openList = async (page) => {
@@ -31,22 +35,32 @@ test.describe('waiting', () => {
 
         await openList(page);
         await expect(page.getByText('Pick a venue for the family dinner')).toBeVisible();
+        // The fixed bottom nav would cover cards in a full-page phone shot.
+        const hideNav = await page.addStyleTag({ content: '.tab-bar { display: none !important; }' });
         await shot(page, `reminders-${label}-list`);
+        await hideNav.evaluate((node) => node.remove());
 
         await page.getByRole('button', { name: /Pick a venue for the family dinner/ }).click();
+        await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Reply', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Later', exact: true })).toBeVisible();
+        await shot(page, `reminders-${label}-card`);
         await page.getByRole('button', { name: 'Reply', exact: true }).click();
         await expect(page.getByRole('button', { name: 'Add to tray' })).toBeVisible();
-        await shot(page, `reminders-${label}-card`);
+        await shot(page, `reminders-${label}-reply`);
         await page.getByRole('button', { name: 'Close', exact: true }).click();
 
+        await page.getByRole('button', { name: /^Tomorrow: / }).click();
+        await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Dismiss', exact: true })).toBeVisible();
+        await shot(page, `reminders-${label}-dismiss`);
         if (!isPhone) {
-            await page.getByRole('button', { name: /^Tomorrow: / }).click();
             await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
             await expect(page.getByText('Are you sure?')).toBeVisible();
-            await shot(page, 'reminders-desktop-dismiss');
+            await shot(page, 'reminders-desktop-confirm');
             await page.getByRole('button', { name: 'No', exact: true }).click();
-            await page.getByRole('button', { name: 'Close', exact: true }).click();
         }
+        await page.getByRole('button', { name: 'Close', exact: true }).click();
 
         await page.getByRole('button', { name: /Plan the trip to Seoul/ }).click();
         await expect(page.getByRole('button', { name: 'Green' })).toBeVisible();
