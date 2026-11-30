@@ -37,6 +37,8 @@ const DEFAULT_TIME_ZONE = 'America/Los_Angeles';
 
 const router = express.Router();
 
+router.use('/gates', require('./waitingGates'));
+
 const numericIdSchema = z
     .string()
     .regex(/^\d+$/, 'id must be a whole number')
