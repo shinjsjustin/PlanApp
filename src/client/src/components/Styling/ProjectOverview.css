@@ -181,6 +181,14 @@
     flex-direction: column;
     padding: 0;
     border: none;
+    /* The desktop grid's align-items: start would shrink slots to their text. */
+    align-items: stretch;
+  }
+
+  .overview-slot--note,
+  .overview-slot--note .overview-card {
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .overview-column {
