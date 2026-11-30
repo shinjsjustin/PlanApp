@@ -20,7 +20,7 @@ const GRAPH = {
 };
 const field = () => screen.getByRole('textbox', { name: 'Project description' });
 const load = async () => {
-    render(<MemoryRouter><ProjectPage /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/?tab=todos']}><ProjectPage /></MemoryRouter>);
     await act(async () => {});
 };
 const blurDraft = (value) => {
@@ -41,7 +41,7 @@ test.each([
     [' \n  ', null],
 ])('PATCH normalizes %j and retains the saved value on reload', async (draft, description) => {
     api.patch.mockResolvedValue({ ...GRAPH.project, description });
-    const { unmount } = render(<MemoryRouter><ProjectPage /></MemoryRouter>);
+    const { unmount } = render(<MemoryRouter initialEntries={['/?tab=todos']}><ProjectPage /></MemoryRouter>);
     await act(async () => {});
 
     blurDraft(draft);
@@ -60,7 +60,7 @@ test.each([
 test('flushes a blurred description when route navigation unmounts the project page', async () => {
     api.patch.mockResolvedValue({ ...GRAPH.project, description: 'Draft' });
     render(
-        <MemoryRouter initialEntries={['/projects/7']}>
+        <MemoryRouter initialEntries={['/projects/7?tab=todos']}>
             <Routes>
                 <Route path="/projects/:id" element={<ProjectPage />} />
                 <Route path="/projects" element={<p>Projects home</p>} />

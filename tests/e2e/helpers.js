@@ -271,7 +271,7 @@ const seedCrowdedPlan = async (page, credentials, title) => {
 
 /** Opens a seeded project and waits for its canvas to actually be on screen. */
 const openProject = async (page, projectId) => {
-    await page.goto(`/projects/${projectId}`);
+    await page.goto(`/projects/${projectId}?tab=todos`);
     await page.locator('.canvas-layer').first().waitFor();
 };
 

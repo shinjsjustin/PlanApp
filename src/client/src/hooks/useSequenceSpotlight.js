@@ -8,7 +8,7 @@ import { useSearchParams } from 'react-router-dom';
 // immediately would flash nothing. The second is that a flash is a flash: it ends.
 //
 // The parameter is consumed the moment it is read, and the URL rewritten without
-// it. Otherwise a reload, or a back-navigation onto this page, would flash a card
+// it (keeping tab=todos). Otherwise a reload, or a back-navigation onto this page, would flash a card
 // the user never asked about a second time.
 
 const HIGHLIGHT_DELAY_MS = 600;
@@ -40,7 +40,18 @@ const useSequenceSpotlight = (isReady) => {
         if (id === null) return;
 
         setPendingId(id);
-        setSearchParams({}, { replace: true });
+        // Only `sequence` goes; `tab=todos` stays so a reload lands on the same tab.
+        setSearchParams(
+            (previous) => {
+                const next = new URLSearchParams(previous);
+
+                next.delete('sequence');
+                next.set('tab', 'todos');
+
+                return next;
+            },
+            { replace: true }
+        );
     }, [searchParams, setSearchParams]);
 
     useEffect(() => {

@@ -1,0 +1,57 @@
+.project-tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--tab-bar-height);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: content-box;
+  display: flex;
+  background: var(--bg-page);
+  border-top: 1px solid var(--neon-grid-line);
+  z-index: var(--z-tab-bar);
+}
+
+.project-tab-bar-item {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: 0;
+  background: none;
+  border: none;
+  border-top: 3px solid transparent;
+  font-family: var(--font-family);
+  font-size: var(--font-sm);
+  color: var(--text-glow);
+  cursor: pointer;
+}
+
+.project-tab-bar-item[aria-current='page'] {
+  color: var(--neon-blue);
+  border-top-color: var(--neon-blue);
+}
+
+.project-tab-panel {
+  padding: var(--space-md);
+  padding-bottom: calc(var(--tab-bar-height) + var(--space-md));
+}
+
+/* Room for the fixed bar so it never covers the end of the canvas. */
+.project-page:not(.project-page--phone) {
+  padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
+}
+
+.project-back {
+  align-self: flex-start;
+  padding: var(--space-xs) var(--space-sm);
+  background: none;
+  border: none;
+  font-family: var(--font-family);
+  font-size: var(--font-xl);
+  color: var(--neon-blue);
+  cursor: pointer;
+}

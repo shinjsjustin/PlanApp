@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import Canvas from './Canvas';
 import DragDropArea from './DragDropArea';
@@ -9,11 +9,15 @@ import PlacesLink from '../Navigation/PlacesLink';
 import ProjectThoughtsLink from '../Navigation/ProjectThoughtsLink';
 import CombinationsLink from '../Navigation/CombinationsLink';
 import PhoneProjectView from './PhoneProjectView';
+import ProjectTabBar from './ProjectTabBar';
+import OverviewTab from '../ProjectOverview/OverviewTab';
+import NotesTab from '../ProjectOverview/NotesTab';
 import UnorganizedPanel from './UnorganizedPanel';
 import { PlaceOptionsProvider } from '../../hooks/usePlaceOptions';
 import useIsPhone from '../../hooks/useIsPhone';
 import useProjectGraph from '../../hooks/useProjectGraph';
 import useSequenceSpotlight from '../../hooks/useSequenceSpotlight';
+import { tabOf } from '../../lib/projectTabs';
 import { PROJECT_STATUS } from '../../state/projectReducer';
 import { ProjectProvider } from '../../state/ProjectContext';
 import '../Styling/Project.css';
@@ -36,6 +40,9 @@ import '../Styling/Todos.css';
 const ProjectPage = () => {
     const { id } = useParams();
     const isPhone = useIsPhone();
+    const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const tab = tabOf(searchParams);
     const graph = useProjectGraph(id);
     const { state, reload, dismissActionError } = graph;
 
@@ -45,11 +52,19 @@ const ProjectPage = () => {
         state.status === PROJECT_STATUS.ready
     );
 
+    // Push, not replace, so the browser's back button returns to the last tab.
+    const selectTab = (next) => setSearchParams({ tab: next });
+    // React Router writes idx > 0 once an in-app page exists to return to.
+    const goBack = () =>
+        window.history.state?.idx > 0 ? navigate(-1) : navigate('/projects');
+    const isReady = state.status === PROJECT_STATUS.ready;
+
     return (
         <main className={isPhone ? 'project-page project-page--phone' : 'project-page'}>
             <header className="project-header">
                 {isPhone ? (
                     <>
+                        <button type="button" className="project-back" aria-label="Back" onClick={goBack}>‹</button>
                         <ThoughtsLink />
                         <PlacesLink />
                     </>
@@ -103,7 +118,19 @@ const ProjectPage = () => {
                 </div>
             )}
 
-            {isPhone && state.status === PROJECT_STATUS.ready && (
+            {tab === 'overview' && isReady && (
+                <ProjectProvider value={graph}>
+                    <OverviewTab />
+                </ProjectProvider>
+            )}
+
+            {tab === 'notes' && isReady && (
+                <ProjectProvider value={graph}>
+                    <NotesTab />
+                </ProjectProvider>
+            )}
+
+            {isPhone && tab === 'todos' && isReady && (
                 <ProjectProvider value={graph}>
                     <PlaceOptionsProvider>
                         <PhoneProjectView />
@@ -111,7 +138,7 @@ const ProjectPage = () => {
                 </ProjectProvider>
             )}
 
-            {!isPhone && state.status === PROJECT_STATUS.ready && (
+            {!isPhone && tab === 'todos' && isReady && (
                 <ProjectProvider value={graph}>
                     <PlaceOptionsProvider>
                         <DragDropArea>
@@ -123,6 +150,8 @@ const ProjectPage = () => {
                     </PlaceOptionsProvider>
                 </ProjectProvider>
             )}
+
+            <ProjectTabBar activeTab={tab} onSelect={selectTab} />
         </main>
     );
 };

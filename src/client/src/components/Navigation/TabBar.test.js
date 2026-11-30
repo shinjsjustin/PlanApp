@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import TabBar from './TabBar';
 import useIsPhone from '../../hooks/useIsPhone';
@@ -38,9 +38,10 @@ describe('TabBar', () => {
         expect(screen.getByRole('link', { name: 'Chores' })).toHaveAttribute('href', '/chores');
     });
 
-    it('shows Back on /projects/7', () => {
+    it('renders nothing on /projects/7, the project has its own bar', () => {
         renderAt('/projects/7');
-        expect(screen.getByRole('button', { name: 'Back' })).toHaveTextContent('‹');
+        expect(screen.queryByRole('navigation')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     });
 
     it('renders nothing when not a phone', () => {
@@ -61,24 +62,4 @@ describe('TabBar', () => {
             expect(screen.queryByRole('navigation')).toBeNull();
         }
     );
-
-    it('Back goes to /projects when there is no in-app history', () => {
-        window.history.replaceState(null, '');
-        renderAt('/projects/7');
-        fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-        expect(screen.getByTestId('where')).toHaveTextContent('/projects');
-        expect(screen.getByTestId('where').textContent).toBe('/projects');
-    });
-
-    it('Back steps back in history when idx > 0', () => {
-        window.history.replaceState({ idx: 1 }, '');
-        render(
-            <MemoryRouter initialEntries={['/calendar', '/projects/7']} initialIndex={1}>
-                <Routes><Route path="*" element={<Where />} /></Routes>
-                <TabBar />
-            </MemoryRouter>
-        );
-        fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-        expect(screen.getByTestId('where').textContent).toBe('/calendar');
-    });
 });

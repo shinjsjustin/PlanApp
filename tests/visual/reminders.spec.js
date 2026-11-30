@@ -47,12 +47,12 @@ test.describe('tab bar', () => {
         test.skip(testInfo.project.name !== 'iphone', 'The tab bar only shows on the phone');
     });
 
-    const expectBarFits = async (page) => {
-        await page.locator('.tab-bar').waitFor();
-        const result = await page.evaluate(() => {
+    const expectBarFits = async (page, barSelector = '.tab-bar') => {
+        await page.locator(barSelector).waitFor();
+        const result = await page.evaluate((selector) => {
             const width = document.documentElement.clientWidth;
-            const nav = document.querySelector('.tab-bar');
-            const bad = [...nav.querySelectorAll('.tab-bar-link, .tab-bar-back')].flatMap((el) => {
+            const nav = document.querySelector(selector);
+            const bad = [...nav.querySelectorAll('.tab-bar-link, .tab-bar-back, .project-tab-bar-item')].flatMap((el) => {
                 const { left, right } = el.getBoundingClientRect();
                 const problems = [];
                 if (el.scrollWidth > el.clientWidth) problems.push('text clipped');
@@ -60,7 +60,7 @@ test.describe('tab bar', () => {
                 return problems.map((problem) => `${el.textContent}: ${problem}`);
             });
             return { bad, navOverflow: nav.scrollWidth > nav.clientWidth };
-        });
+        }, barSelector);
         expect(result.bad).toEqual([]);
         expect(result.navOverflow).toBe(false);
     };
@@ -75,6 +75,6 @@ test.describe('tab bar', () => {
         await guardReadOnly(page);
         const [id] = await listProjects(request, savedToken());
         await page.goto(`/projects/${id}`);
-        await expectBarFits(page);
+        await expectBarFits(page, '.project-tab-bar');
     });
 });

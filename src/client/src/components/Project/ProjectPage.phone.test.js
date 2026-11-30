@@ -1,6 +1,6 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 import { ApiError, api } from '../../lib/api';
 
@@ -28,11 +28,19 @@ const GRAPH = {
     ],
 };
 
-const renderPage = () =>
+const Where = () => {
+    const { pathname, search } = useLocation();
+
+    return <p data-testid="where">{pathname + search}</p>;
+};
+
+const renderPage = (entry = '/projects/7?tab=todos') =>
     render(
-        <MemoryRouter initialEntries={['/projects/7']}>
+        <MemoryRouter initialEntries={['/projects', entry]} initialIndex={1}>
+            <Where />
             <Routes>
                 <Route path="/projects/:id" element={<ProjectPage />} />
+                <Route path="/projects" element={<p>Projects home</p>} />
             </Routes>
         </MemoryRouter>
     );
@@ -75,5 +83,54 @@ describe('ProjectPage on a phone', () => {
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server.');
         expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+    });
+
+    test('opens on Overview when the URL has no tab', async () => {
+        api.get.mockResolvedValue(GRAPH);
+
+        renderPage('/projects/7');
+
+        expect(await screen.findByRole('region', { name: 'Overview' })).toBeInTheDocument();
+        expect(screen.queryByText('Read about lift')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByRole('button', { name: "To-do's" })).not.toHaveAttribute('aria-current');
+    });
+
+    test('a tab press puts the tab in the URL and Back returns to the last tab', async () => {
+        window.history.replaceState({ idx: 1 }, '');
+        api.get.mockResolvedValue(GRAPH);
+        renderPage('/projects/7');
+        await screen.findByRole('region', { name: 'Overview' });
+
+        fireEvent.click(screen.getByRole('button', { name: "To-do's" }));
+
+        expect(screen.getByTestId('where')).toHaveTextContent('/projects/7?tab=todos');
+        expect(await screen.findByText('Read about lift')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: "To-do's" })).toHaveAttribute('aria-current', 'page');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Notes' }));
+        expect(screen.getByTestId('where')).toHaveTextContent('/projects/7?tab=notes');
+        expect(screen.getByRole('region', { name: 'Notes' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+        expect(screen.getByTestId('where')).toHaveTextContent('/projects/7?tab=todos');
+    });
+
+    test('Back arrow leaves the project when there is no history', async () => {
+        window.history.replaceState(null, '');
+        api.get.mockResolvedValue(GRAPH);
+        render(
+            <MemoryRouter initialEntries={['/projects/7?tab=todos']}>
+                <Routes>
+                    <Route path="/projects/:id" element={<ProjectPage />} />
+                    <Route path="/projects" element={<p>Projects home</p>} />
+                </Routes>
+            </MemoryRouter>
+        );
+        await screen.findByText('Read about lift');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+        expect(screen.getByText('Projects home')).toBeInTheDocument();
     });
 });

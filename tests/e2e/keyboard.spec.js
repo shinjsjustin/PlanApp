@@ -52,7 +52,7 @@ test.afterAll(async () => {
 test('the composer, the fold toggle and the drags all work without a mouse', async ({ page }) => {
     const { projectId, parent, child } = await seedPlan(page, credentials, PLAN.project);
 
-    await page.goto(`/projects/${projectId}`);
+    await page.goto(`/projects/${projectId}?tab=todos`);
     await page.getByRole('button', { name: 'Unorganized (0)', exact: true }).click();
 
     await test.step('the composer files a to-do on Enter alone', async () => {

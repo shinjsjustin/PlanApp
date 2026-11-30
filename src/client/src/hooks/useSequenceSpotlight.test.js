@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import React from 'react';
 
+import { useLocation } from 'react-router-dom';
 import useSequenceSpotlight from './useSequenceSpotlight';
 
 const wrapperFor = (initialEntry) => ({ children }) => (
@@ -93,5 +94,26 @@ describe('useSequenceSpotlight', () => {
 
         // Assert
         expect(result.current).toBeNull();
+    });
+
+    test('reading ?sequence= removes only sequence and leaves tab=todos in the URL', () => {
+        // Arrange
+        const { result } = renderHook(
+            () => ({ spotlight: useSequenceSpotlight(true), search: useLocation().search }),
+            { wrapper: wrapperFor('/projects/2?sequence=9') }
+        );
+
+        // Assert
+        expect(result.current.search).toBe('?tab=todos');
+    });
+
+    test('keeps other params when it consumes sequence', () => {
+        const { result } = renderHook(
+            () => ({ spotlight: useSequenceSpotlight(true), search: useLocation().search }),
+            { wrapper: wrapperFor('/projects/2?sequence=9&x=1') }
+        );
+
+        expect(new URLSearchParams(result.current.search).get('x')).toBe('1');
+        expect(new URLSearchParams(result.current.search).get('tab')).toBe('todos');
     });
 });

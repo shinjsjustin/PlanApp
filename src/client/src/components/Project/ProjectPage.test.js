@@ -70,7 +70,7 @@ const graphWithTodos = (...todos) => ({ ...GRAPH, todos });
 
 const renderPage = () =>
     render(
-        <MemoryRouter initialEntries={['/projects/7']}>
+        <MemoryRouter initialEntries={['/projects/7?tab=todos']}>
             <Routes>
                 <Route path="/projects/:id" element={<ProjectPage />} />
             </Routes>
