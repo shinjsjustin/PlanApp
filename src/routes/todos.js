@@ -6,8 +6,10 @@ const { z } = require('zod');
 const asyncRoute = require('../lib/asyncRoute');
 const assertOwnership = require('../middleware/assertOwnership');
 const assertSequenceInProject = require('../lib/assertSequenceInProject');
+const projectOverviewRepo = require('../db/repositories/projectOverviewRepo');
 const todosRepo = require('../db/repositories/todosRepo');
 const { badRequest, notFound } = require('../lib/httpError');
+const { actorOf } = require('../lib/projectOverview');
 const { toTodo } = require('../lib/serializers');
 const {
     idSchema,
@@ -31,6 +33,9 @@ const { withTransaction } = require('../db/unitOfWork');
  */
 
 const router = express.Router();
+
+const APP_SOURCE = 'planapp';
+const COMPLETE = 'complete';
 
 const PATCHABLE_FIELDS = ['text', 'status', 'note', 'placeId'];
 
@@ -84,15 +89,28 @@ router.patch(
     asyncRoute(async (req, res) => {
         const id = parseId(req.params.id);
         const patch = updateTodoSchema.parse(req.body ?? {});
+        const actor = actorOf(req);
 
         const todo = await withTransaction(async (conn) => {
-            await assertOwnership(conn, 'todo', id, req.user.id);
+            const project = await assertOwnership(conn, 'todo', id, req.user.id);
+            const before = await todosRepo.findById(conn, id);
 
             if (typeof patch.placeId === 'number') {
                 await assertOwnership(conn, 'place', patch.placeId, req.user.id);
             }
 
-            return todosRepo.update(conn, id, patch);
+            const updated = await todosRepo.update(conn, id, patch);
+
+            if (updated && patch.status === COMPLETE && before.status !== COMPLETE) {
+                await projectOverviewRepo.addChange(conn, project.id, {
+                    kind: 'todo_done',
+                    text: updated.text,
+                    actor,
+                    source: APP_SOURCE,
+                });
+            }
+
+            return updated;
         });
 
         if (!todo) throw notFound('To-do');

@@ -9,12 +9,14 @@ const assertSequenceInProject = require('../lib/assertSequenceInProject');
 const layersRepo = require('../db/repositories/layersRepo');
 const projectsRepo = require('../db/repositories/projectsRepo');
 const projectOverviewRoutes = require('./projectOverview');
+const projectOverviewRepo = require('../db/repositories/projectOverviewRepo');
 const projectThoughtsRepo = require('../db/repositories/projectThoughtsRepo');
 const sequencesRepo = require('../db/repositories/sequencesRepo');
 const todosRepo = require('../db/repositories/todosRepo');
 const { badRequest, conflict, notFound } = require('../lib/httpError');
 const { writeImportedPlan } = require('../lib/importPlan');
 const { parsePlanSchema } = require('../lib/planSchema');
+const { actorOf } = require('../lib/projectOverview');
 const { localToday, timeZoneOf } = require('../lib/localDate');
 const {
     findProjectWithDatedSequences,
@@ -41,6 +43,8 @@ const { withConnection, withTransaction } = require('../db/unitOfWork');
  * `GET /:id` returns the whole graph in one payload; `GET /` returns project
  * cards with their dated sequences batched in `lib/projectsDatedSequences.js`.
  */
+
+const APP_SOURCE = 'planapp';
 
 const router = express.Router();
 
@@ -330,6 +334,7 @@ router.post(
     asyncRoute(async (req, res) => {
         const projectId = parseId(req.params.id);
         const { text, sequenceId = null } = createTodoSchema.parse(req.body ?? {});
+        const actor = actorOf(req);
 
         const todo = await withTransaction(async (conn) => {
             await assertOwnership(conn, 'project', projectId, req.user.id);
@@ -338,7 +343,15 @@ router.post(
                 await assertSequenceInProject(conn, sequenceId, projectId, req.user.id);
             }
 
-            return todosRepo.create(conn, { projectId, text, sequenceId });
+            const created = await todosRepo.create(conn, { projectId, text, sequenceId });
+            await projectOverviewRepo.addChange(conn, projectId, {
+                kind: 'todo_added',
+                text,
+                actor,
+                source: APP_SOURCE,
+            });
+
+            return created;
         });
 
         res.sendData(toTodo(todo), 201);
