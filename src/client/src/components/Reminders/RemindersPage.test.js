@@ -246,6 +246,12 @@ describe('RemindersPage', () => {
         });
     });
 
+    test('desktop header keeps push button, Shortcuts setup and no More menu', () => {
+        render(<RemindersPage />);
+        expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Back to Open' })).not.toBeInTheDocument();
+    });
+
     test('header links to the Shortcuts setup page', () => {
         render(<RemindersPage />);
         const link = within(screen.getByRole('banner')).getByRole('link', { name: 'Shortcuts setup' });
@@ -445,26 +451,48 @@ describe('RemindersPage', () => {
                 expect(screen.queryByRole('button', { name: 'See all' })).not.toBeInTheDocument();
             });
 
-            test('Place, views and Sort sit behind one Filters button', async () => {
+            test('the header has Reminders, More and + New and no Filters, push or Shortcuts setup', () => {
                 render(<RemindersPage />);
-                expect(screen.queryByLabelText('Place')).not.toBeInTheDocument();
-                expect(screen.queryByLabelText('Sort')).not.toBeInTheDocument();
-                expect(screen.queryByRole('button', { name: 'History' })).not.toBeInTheDocument();
-                await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
-                expect(screen.getByLabelText('Place')).toBeInTheDocument();
-                expect(screen.getByLabelText('Sort')).toBeInTheDocument();
-                await userEvent.click(screen.getByRole('button', { name: 'History' }));
-                expect(lastQuery().status).toBe('history');
-                await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+                const header = within(screen.getByRole('banner'));
+                expect(header.getByRole('heading', { name: 'Reminders' })).toBeInTheDocument();
+                expect(header.getByRole('button', { name: 'More' })).toBeInTheDocument();
+                expect(header.getByRole('button', { name: '+ New' })).toBeInTheDocument();
+                expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
+                expect(screen.queryByText('push button')).not.toBeInTheDocument();
+                expect(screen.queryByRole('link', { name: 'Shortcuts setup' })).not.toBeInTheDocument();
                 expect(screen.queryByLabelText('Place')).not.toBeInTheDocument();
             });
 
-            test('Snoozed shows a flat list with no lane switch', async () => {
+            test('Place, views and Sort sit behind the More menu', async () => {
                 render(<RemindersPage />);
-                await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+                await userEvent.click(screen.getByRole('button', { name: 'More' }));
+                expect(screen.getByLabelText('Place')).toBeInTheDocument();
+                expect(screen.getByLabelText('Sort')).toBeInTheDocument();
+                await userEvent.selectOptions(screen.getByLabelText('Sort'), 'created');
+                expect(lastQuery().sort).toBe('created');
+                expect(screen.queryByLabelText('Sort')).not.toBeInTheDocument();
+                await userEvent.click(screen.getByRole('button', { name: 'More' }));
+                await userEvent.click(screen.getByRole('button', { name: 'History' }));
+                expect(lastQuery().status).toBe('history');
+            });
+
+            test('Snoozed shows a flat list with no lane switch and Back to Open returns to Open', async () => {
+                render(<RemindersPage />);
+                expect(screen.queryByRole('button', { name: 'Back to Open' })).not.toBeInTheDocument();
+                await userEvent.click(screen.getByRole('button', { name: 'More' }));
                 await userEvent.click(screen.getByRole('button', { name: 'Snoozed' }));
                 expect(document.querySelectorAll('article.reminder-card')).toHaveLength(4);
                 expect(screen.queryByRole('button', { name: 'Overdue (2)' })).not.toBeInTheDocument();
+                await userEvent.click(screen.getByRole('button', { name: 'Back to Open' }));
+                expect(lastQuery().status).toBe('open');
+                expect(screen.queryByRole('button', { name: 'Back to Open' })).not.toBeInTheDocument();
+            });
+
+            test('History also offers Back to Open', async () => {
+                render(<RemindersPage />);
+                await userEvent.click(screen.getByRole('button', { name: 'More' }));
+                await userEvent.click(screen.getByRole('button', { name: 'History' }));
+                expect(screen.getByRole('button', { name: 'Back to Open' })).toBeInTheDocument();
             });
         });
     });
@@ -588,11 +616,10 @@ describe('RemindersPage', () => {
         describe('under 700px', () => {
             beforeEach(stubNarrow);
 
-            test('the bar shows under the Filters button without opening Filters', () => {
+            test('the bar shows without opening the menu', () => {
                 render(<RemindersPage />);
                 expect(screen.queryByLabelText('Place')).not.toBeInTheDocument();
-                const filters = screen.getByRole('button', { name: 'Filters' });
-                expect(filters.nextElementSibling).toBe(bar());
+                expect(bar()).toBeInTheDocument();
             });
 
             test('the lane switch counts follow the filter', async () => {

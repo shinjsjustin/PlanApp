@@ -382,3 +382,41 @@
     font-weight: bold;
     padding: var(--space-md) 0;
 }
+
+/* Phone header: heading, ... menu and filled + New stay on one line. */
+@media (max-width: 699px) {
+    .reminders-page .places-header {
+        flex-wrap: nowrap;
+    }
+
+    .reminders-page .places-header h1 {
+        min-width: 0;
+    }
+
+    .reminders-page .reminders-new {
+        background: var(--color-primary);
+        color: var(--text-white);
+        border-color: var(--color-primary);
+    }
+}
+
+.reminders-menu {
+    position: relative;
+}
+
+.reminders-menu-panel {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: var(--z-tab-bar);
+    flex-direction: column;
+    align-items: stretch;
+    min-width: max-content;
+    margin-top: var(--space-sm);
+    margin-bottom: 0;
+    padding: var(--space-md);
+    background: var(--bg-page);
+    border: 2px solid var(--neon-blue);
+    border-radius: var(--radius-md);
+    box-shadow: var(--glow-box-shadow);
+}

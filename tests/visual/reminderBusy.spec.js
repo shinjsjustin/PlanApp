@@ -65,8 +65,8 @@ const expectSameTop = async (page, count) => {
     rest.forEach((top) => expect(Math.abs(top - first)).toBeLessThanOrEqual(SAME_TOP_PX));
 };
 
-const expectViewButtonsReadable = async (page) => {
-    for (const name of ['Open', 'Snoozed', 'History']) {
+const expectViewButtonsReadable = async (page, names = ['Open', 'Snoozed', 'History']) => {
+    for (const name of names) {
         const size = await page.getByRole('button', { name, exact: true })
             .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
         expect(size).toBeGreaterThanOrEqual(MIN_BUTTON_FONT_PX);
@@ -140,8 +140,8 @@ test.describe('busy reminders page', () => {
         await expect(page.locator('.waiting-row--gate')).toHaveCount(3);
         await expect(page.locator('.waiting-row--card')).toHaveCount(PHONE_CARDS);
         await expect(page.getByRole('button', { name: 'See all', exact: true })).toBeVisible();
-        await page.getByRole('button', { name: 'Filters', exact: true }).click();
-        await expectViewButtonsReadable(page);
+        await page.getByRole('button', { name: 'More', exact: true }).click();
+        await expectViewButtonsReadable(page, ['Snoozed', 'History']);
         await shot(page, 'busy-phone');
 
         await page.getByRole('button', { name: 'See all', exact: true }).click();

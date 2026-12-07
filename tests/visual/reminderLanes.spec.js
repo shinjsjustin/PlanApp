@@ -71,7 +71,7 @@ test.describe('reminder lanes', () => {
         test.skip(testInfo.project.name !== 'iphone', 'The lane switch only shows on the phone');
 
         await openLanes(page, PHONE);
-        await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'More', exact: true })).toBeVisible();
         await expect(page.getByRole('button', { name: /^Overdue \(\d+\)$/ })).toHaveAttribute('aria-pressed', 'true');
         await shot(page, 'lanes-phone');
 

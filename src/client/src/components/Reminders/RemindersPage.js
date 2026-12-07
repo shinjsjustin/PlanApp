@@ -11,6 +11,7 @@ import FormDialog, { confirmDiscard } from '../AddressBook/FormDialog';
 import GatePanel from './GatePanel';
 import GateRow from './GateRow';
 import PushButton from './PushButton';
+import RemindersMenu from './RemindersMenu';
 import ReminderForm from './ReminderForm';
 import ReminderCard from './ReminderCard';
 import SubcategoryManager from './SubcategoryManager';
@@ -65,7 +66,6 @@ const RemindersPage = () => {
     const reminders = useReminders({ placeId, status: view, sort });
     const waiting = useWaiting();
     const isNarrow = useIsNarrow();
-    const [areFiltersShown, setAreFiltersShown] = useState(false);
     const [laneChoice, setLaneChoice] = useState(null);
     const [areCardsExpanded, setAreCardsExpanded] = useState(false);
     const [chosenTagId, setChosenTagId] = useState(null);
@@ -156,7 +156,6 @@ const RemindersPage = () => {
     const activeLane = laneChoice || firstLane(lanes);
     const shownLanes = isNarrow ? lanes.filter((lane) => lane.label === activeLane) : lanes;
     const { shown: shownCards, hiddenCount: hiddenCardCount } = waitingCardsShown(waiting.cards, isNarrow, areCardsExpanded);
-    const areControlsShown = !isNarrow || areFiltersShown;
 
     const hasWaiting = isOpenView && (waiting.gates.length > 0 || waiting.cards.length > 0);
 
@@ -184,11 +183,24 @@ const RemindersPage = () => {
         <main className={hasTray ? 'reminders-page reminders-page--tray' : 'reminders-page'}>
             <header className="places-header">
                 <h1>Reminders</h1>
-                <button type="button" className="neon-button" onClick={() => openDialog({ kind: 'form', reminder: null })}>
+                {isNarrow && (
+                    <RemindersMenu
+                        places={places.places}
+                        placeValue={placeValue}
+                        sort={sort}
+                        sorts={SORTS}
+                        allPlaces={ALL_PLACES}
+                        noPlace={NO_PLACE}
+                        onView={setView}
+                        onPlace={setPlaceValue}
+                        onSort={setSort}
+                    />
+                )}
+                <button type="button" className="neon-button reminders-new" onClick={() => openDialog({ kind: 'form', reminder: null })}>
                     + New
                 </button>
-                <PushButton />
-                <a href="/shortcuts" className="neon-button">Shortcuts setup</a>
+                {!isNarrow && <PushButton />}
+                {!isNarrow && <a href="/shortcuts" className="neon-button">Shortcuts setup</a>}
             </header>
 
             {reminders.error && <p role="alert" className="places-error">{reminders.error}</p>}
@@ -196,13 +208,13 @@ const RemindersPage = () => {
 
             <div className="reminders-layout">
                 <div className="reminders-main">
-                {isNarrow && (
-                    <button type="button" className="neon-button" aria-expanded={areFiltersShown} onClick={() => setAreFiltersShown(!areFiltersShown)}>
-                        Filters
+                {isNarrow && !isOpenView && (
+                    <button type="button" className="neon-button" onClick={() => setView('open')}>
+                        Back to Open
                     </button>
                 )}
                 {isNarrow && tagsBar}
-                {areControlsShown && (
+                {!isNarrow && (
                     <div className="reminders-controls">
                         <label>
                             Place

@@ -12,9 +12,9 @@ const openReminders = async (page) => {
     await page.locator('.reminder-card').first().waitFor();
 };
 
-// The phone hides Place, views and Sort behind Filters.
+// The phone hides Place, views and Sort behind the More menu.
 const showFilters = async (page) => {
-    const filters = page.getByRole('button', { name: 'Filters', exact: true });
+    const filters = page.getByRole('button', { name: 'More', exact: true });
     if (await filters.isVisible()) await filters.click();
 };
 
