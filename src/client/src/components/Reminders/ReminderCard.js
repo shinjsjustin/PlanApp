@@ -1,0 +1,69 @@
+import React, { useState } from 'react';
+
+import { formatAlert, formatDue, formatRepeat } from '../../lib/reminderLabels';
+import LaterChoices from './LaterChoices';
+import '../Styling/Reminders.css';
+
+const TRIGGER_LABELS = { arrive: 'Arrive', leave: 'Leave' };
+
+const detailLines = ({ place, subcategory, person, project, todo, dueDate, dueTime, alertAt, trigger, snoozedUntil, repeat }) =>
+    Object.entries({
+        place: place && place.label,
+        subcategory: subcategory && subcategory.label,
+        due: formatDue(dueDate, dueTime),
+        alert: formatAlert(alertAt),
+        trigger: TRIGGER_LABELS[trigger],
+        person: person && person.label,
+        project: project && project.label,
+        todo: todo && todo.label,
+        repeat: formatRepeat(repeat),
+        snoozed: snoozedUntil && `Snoozed until ${formatAlert(snoozedUntil)}`,
+    }).filter(([, text]) => text);
+
+export default function ReminderCard({ reminder, now, actions, onEdit }) {
+    const { id, title, priority, status, overdue } = reminder;
+    const [panel, setPanel] = useState(null);
+    const details = detailLines(reminder);
+    const toggle = (name) => setPanel(panel === name ? null : name);
+
+    const confirm = (onYes) => (
+        <div className="reminder-card-confirm">
+            <span>Are you sure?</span>
+            <button type="button" className="reminder-card-button" onClick={onYes}>Yes</button>
+            <button type="button" className="reminder-card-button" onClick={() => setPanel(null)}>No</button>
+        </div>
+    );
+
+    return (
+        <article className="reminder-card">
+            <button type="button" className="reminder-card-body" onClick={() => onEdit(reminder)}>
+                <span className="reminder-card-title">
+                    <span>{title}</span>
+                    {priority === 'high' && <span className="reminder-badge">High priority</span>}
+                    {overdue && <span className="reminder-badge reminder-badge--overdue">Overdue</span>}
+                </span>
+                {details.length > 0 && (
+                    <span className="reminder-card-details">
+                        {details.map(([field, text]) => <span key={field}>{text}</span>)}
+                    </span>
+                )}
+            </button>
+            {status === 'open' ? (
+                <div className="reminder-card-actions">
+                    <button type="button" className="reminder-card-button" onClick={() => actions.done(id)}>Done</button>
+                    <button type="button" className="reminder-card-button" onClick={() => toggle('later')}>Later</button>
+                    <button type="button" className="reminder-card-button" onClick={() => onEdit(reminder)}>Edit</button>
+                    <button type="button" className="reminder-card-button" onClick={() => toggle('dismiss')}>Dismiss</button>
+                </div>
+            ) : (
+                <div className="reminder-card-actions">
+                    <button type="button" className="reminder-card-button" onClick={() => actions.reopen(id)}>Reopen</button>
+                    <button type="button" className="reminder-card-button" onClick={() => toggle('delete')}>Delete</button>
+                </div>
+            )}
+            {panel === 'later' && <LaterChoices now={now} onPick={(iso) => actions.snooze(id, iso)} />}
+            {panel === 'dismiss' && confirm(() => actions.dismiss(id))}
+            {panel === 'delete' && confirm(() => actions.remove(id))}
+        </article>
+    );
+}
