@@ -437,3 +437,65 @@
     border-radius: var(--radius-md);
     box-shadow: var(--glow-box-shadow);
 }
+
+/* Phone cards: dark, big plain text, Done and Dismiss prominent. */
+@media (max-width: 699px) {
+    .reminders-page .reminder-card {
+        background: var(--bg-dark);
+        color: var(--text-white);
+        overflow-wrap: anywhere;
+    }
+
+    .reminders-page .reminder-card-title {
+        font-size: var(--font-xl);
+    }
+
+    .reminders-page .reminder-card-details {
+        color: var(--text-white);
+        font-size: var(--font-lg);
+    }
+
+    .reminders-page .reminder-card-actions {
+        align-items: stretch;
+    }
+
+    .reminders-page .reminder-card-button {
+        background: transparent;
+        color: var(--text-white);
+        border: 2px solid var(--text-white);
+        border-radius: var(--radius-md);
+    }
+
+    .reminders-page .reminder-card-button--done {
+        flex: 1 1 100%;
+        min-height: 64px;
+        background: var(--color-success);
+        border-color: var(--color-success);
+        font-size: var(--font-xl);
+    }
+
+    .reminders-page .reminder-card-button--dismiss {
+        flex: 1 1 100%;
+        background: transparent;
+        color: var(--color-danger);
+        border-color: var(--color-danger);
+    }
+
+    .reminders-page .reminder-card-button--small {
+        flex: 1 1 0;
+        min-height: 40px;
+        font-size: var(--font-md);
+    }
+
+    .reminders-page .reminder-tag-pill {
+        font-size: var(--font-base);
+    }
+
+    .reminders-page .reminder-tag-add {
+        min-height: 32px;
+        background: transparent;
+        color: var(--text-white);
+        border: 2px dashed var(--text-white);
+        font-size: var(--font-base);
+    }
+}

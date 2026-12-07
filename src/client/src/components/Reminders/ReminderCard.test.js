@@ -30,6 +30,13 @@ test('Later offers choices and the pick snoozes', () => {
     expect(screen.getByRole('button', { name: 'Pick a date' })).toBeTruthy();
 });
 
+test('an open card lists its buttons Done, Dismiss, Later, Edit', () => {
+    setup();
+    const names = screen.getAllByRole('button').map((button) => button.textContent);
+    const actionNames = names.filter((name) => ['Done', 'Dismiss', 'Later', 'Edit'].includes(name));
+    expect(actionNames).toEqual(['Done', 'Dismiss', 'Later', 'Edit']);
+});
+
 test('Dismiss needs Yes; No cancels', () => {
     const { actions } = setup();
     click('Dismiss');

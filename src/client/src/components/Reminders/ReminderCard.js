@@ -70,9 +70,9 @@ export default function ReminderCard({ reminder, now, actions, onEdit, allTags =
             {status === 'open' ? (
                 <div className="reminder-card-actions">
                     <button type="button" className="reminder-card-button reminder-card-button--done" onClick={() => actions.done(id)}>Done</button>
-                    <button type="button" className="reminder-card-button" onClick={() => toggle('later')}>Later</button>
-                    <button type="button" className="reminder-card-button" onClick={() => onEdit(reminder)}>Edit</button>
                     <button type="button" className="reminder-card-button reminder-card-button--dismiss" onClick={() => toggle('dismiss')}>Dismiss</button>
+                    <button type="button" className="reminder-card-button reminder-card-button--small" onClick={() => toggle('later')}>Later</button>
+                    <button type="button" className="reminder-card-button reminder-card-button--small" onClick={() => onEdit(reminder)}>Edit</button>
                 </div>
             ) : (
                 <div className="reminder-card-actions">
