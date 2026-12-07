@@ -68,6 +68,8 @@ describe('useReminders', () => {
         ['dismiss', 'post', '/reminders/1/dismiss', undefined, (r) => r.dismiss(1)],
         ['reopen', 'post', '/reminders/1/reopen', undefined, (r) => r.reopen(1)],
         ['snooze', 'post', '/reminders/1/snooze', { until: '2026-10-23T15:00:00Z' }, (r) => r.snooze(1, '2026-10-23T15:00:00Z')],
+        ['addTag', 'post', '/reminders/1/tags', { name: ' Errands ' }, (r) => r.addTag(1, ' Errands ')],
+        ['removeTag', 'delete', '/reminders/1/tags/7', undefined, (r) => r.removeTag(1, 7)],
     ])('%s calls the endpoint then reloads with the current query', async (_n, verb, path, body, call) => {
         const { result } = await mountReady({ placeId: 3 });
         api[verb].mockResolvedValue({});
@@ -100,6 +102,20 @@ describe('useReminders', () => {
         expect(result.current.reminders).toEqual([A, B]);
         expect(result.current.error).toBe('nope');
         expect(result.current.status).toBe('ready');
+    });
+
+    it('a failed removeTag keeps the list, sets error and resolves false', async () => {
+        const { result } = await mountReady();
+        api.delete.mockRejectedValue(new Error('gone'));
+
+        let outcome;
+        await act(async () => {
+            outcome = await result.current.removeTag(1, 7);
+        });
+
+        expect(outcome).toBe(false);
+        expect(api.get).toHaveBeenCalledTimes(1);
+        expect(result.current.error).toBe('gone');
     });
 
     it('reload clears error and refetches', async () => {

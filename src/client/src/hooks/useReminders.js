@@ -82,8 +82,10 @@ const useReminders = ({ placeId, status, sort } = {}) => {
     const dismiss = useCallback((id) => act(() => api.post(`/reminders/${id}/dismiss`)), [act]);
     const reopen = useCallback((id) => act(() => api.post(`/reminders/${id}/reopen`)), [act]);
     const snooze = useCallback((id, until) => act(() => api.post(`/reminders/${id}/snooze`, { until })), [act]);
+    const addTag = useCallback((id, name) => act(() => api.post(`/reminders/${id}/tags`, { name })), [act]);
+    const removeTag = useCallback((id, tagId) => act(() => api.delete(`/reminders/${id}/tags/${tagId}`)), [act]);
 
-    return { status: loadStatus, reminders, error, reload, add, edit, remove, done, dismiss, snooze, reopen };
+    return { status: loadStatus, reminders, error, reload, add, edit, remove, done, dismiss, snooze, reopen, addTag, removeTag };
 };
 
 export default useReminders;
