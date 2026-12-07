@@ -359,3 +359,10 @@
     color: var(--text-glow);
     font-size: 17px;
 }
+
+.reminders-page .reminders-lane-empty {
+    color: var(--text-glow);
+    font-size: inherit;
+    font-weight: bold;
+    padding: var(--space-md) 0;
+}

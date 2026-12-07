@@ -301,14 +301,14 @@ const RemindersPage = () => {
                             {shownLanes.map((lane) => (
                                 <section key={lane.label} className="reminders-lane">
                                     <h2 className="reminder-group-heading">{`${lane.label} (${lane.count})`}</h2>
-                                    {lane.count > 0 ? renderCards(lane.reminders) : <p>Nothing here</p>}
+                                    {lane.count > 0 ? renderCards(lane.reminders) : <p className="reminders-lane-empty">Nothing here</p>}
                                 </section>
                             ))}
                         </div>
                     </>
                 )}
                 {reminders.status === 'ready' && !isOpenView && (
-                    reminders.reminders.length > 0 ? renderCards(reminders.reminders) : <p>No reminders here.</p>
+                    reminders.reminders.length > 0 ? renderCards(reminders.reminders) : <p className="reminders-lane-empty">No reminders here.</p>
                 )}
 
                 </div>
