@@ -25,6 +25,9 @@ const LONG_REMINDER_TITLE =
 const LONG_CHORE_NAME =
     'Wipe down the inside of every kitchen cabinet and reorganise the pantry shelves';
 
+const ERRANDS_TAG = 'Errands';
+const WORK_TAG = 'Work';
+
 const DAY_ROLLOVER_HOUR = 4;
 
 const LIVED_MOMENTS = [
@@ -219,10 +222,13 @@ const seedLocal = async () => {
             dueTime: DUE_AT_THREE_PM,
             priority: 'high',
         });
-        await send('post', 'reminders', { title: `Date only: ${LONG_REMINDER_TITLE}`, dueDate: today });
+        const dateOnly = await send('post', 'reminders', { title: `Date only: ${LONG_REMINDER_TITLE}`, dueDate: today });
+        await send('post', `reminders/${dateOnly.id}/tags`, { name: ERRANDS_TAG });
         await send('post', 'reminders', { title: `Yesterday: ${LONG_REMINDER_TITLE}`, dueDate: localDayOffset(-1) });
-        await send('post', 'reminders', { title: `Tomorrow: ${LONG_REMINDER_TITLE}`, dueDate: localDayOffset(1) });
-        await send('post', 'reminders', { title: `No place: ${LONG_REMINDER_TITLE}` });
+        const tomorrow = await send('post', 'reminders', { title: `Tomorrow: ${LONG_REMINDER_TITLE}`, dueDate: localDayOffset(1) });
+        await send('post', `reminders/${tomorrow.id}/tags`, { name: ERRANDS_TAG });
+        const noPlace = await send('post', 'reminders', { title: `No place: ${LONG_REMINDER_TITLE}` });
+        await send('post', `reminders/${noPlace.id}/tags`, { name: WORK_TAG });
         const finished = await send('post', 'reminders', { title: 'Send the signed rotor invoice', placeId: headOffice.id });
         await send('post', `reminders/${finished.id}/done`, {});
         await send('post', 'people', {
