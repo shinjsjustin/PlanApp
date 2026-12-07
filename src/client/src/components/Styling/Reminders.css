@@ -84,15 +84,65 @@
     overflow-wrap: anywhere;
 }
 
+.reminders-page .reminder-card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
 .reminders-page .reminder-card-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
     font-size: 20px;
     font-weight: bold;
     overflow-wrap: anywhere;
 }
 
 .reminders-page .reminder-card-details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
     color: var(--text-primary);
     overflow-wrap: anywhere;
+}
+
+.reminders-page .reminder-card .later-choices .neon-button,
+.reminders-page .reminder-card .later-choices label {
+    min-height: 46px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 2px solid var(--text-primary);
+    box-shadow: none;
+    text-shadow: none;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.reminders-page .reminder-card .later-choices label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    border: 0;
+}
+
+.reminders-page .reminder-card-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-sm);
+    font-weight: bold;
 }
 
 .reminders-page .reminder-card-actions {

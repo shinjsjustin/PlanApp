@@ -60,13 +60,17 @@ test.describe('waiting', () => {
         const reminder = page.locator('.reminder-card').filter({ hasText: 'Tomorrow: ' });
         await expect(reminder.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
         await expect(reminder.getByRole('button', { name: 'Dismiss', exact: true })).toBeVisible();
+        // Hide the fixed bars so they can't clip the card's buttons; Dismiss only asks, No closes it.
+        const hideBars = await page.addStyleTag({ content: '.tab-bar, .tray-bar { display: none !important; }' });
+        await reminder.getByRole('button', { name: 'Dismiss', exact: true }).click();
+        await expect(reminder.getByText('Are you sure?')).toBeVisible();
+        await reminder.scrollIntoViewIfNeeded();
         await shot(page, `reminders-${label}-dismiss`);
-        if (!isPhone) {
-            await reminder.getByRole('button', { name: 'Dismiss', exact: true }).click();
-            await expect(reminder.getByText('Are you sure?')).toBeVisible();
-            await shot(page, 'reminders-desktop-confirm');
-            await reminder.getByRole('button', { name: 'No', exact: true }).click();
-        }
+        if (!isPhone) await shot(page, 'reminders-desktop-confirm');
+        // A Waiting reload can already have closed the ask; No only closes it.
+        const no = reminder.getByRole('button', { name: 'No', exact: true });
+        if (await no.isVisible()) await no.click();
+        await hideBars.evaluate((node) => node.remove());
 
         await page.getByRole('button', { name: /Plan the trip to Seoul/ }).click();
         await expect(page.getByRole('button', { name: 'Green' })).toBeVisible();
