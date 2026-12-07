@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, within, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, within, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import RemindersPage from './RemindersPage';
@@ -912,6 +912,53 @@ describe('RemindersPage', () => {
             await userEvent.click(within(screen.getByLabelText('Buy milk')).getByRole('button', { name: 'Done' }));
             expect(hook.done).toHaveBeenCalledWith(1);
             await waitFor(() => expect(screen.queryByLabelText('Buy milk')).not.toBeInTheDocument());
+        });
+
+        describe('toast', () => {
+            afterEach(() => jest.useRealTimers());
+
+            test('on phone Done from a card shows Marked done and it goes away after the timeout', async () => {
+                jest.useFakeTimers();
+                stub(true);
+                render(<RemindersPage />);
+                fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+                await act(async () => {});
+                expect(screen.getByRole('status')).toHaveTextContent('Marked done');
+                act(() => jest.advanceTimersByTime(3300));
+                expect(screen.queryByRole('status')).not.toBeInTheDocument();
+            });
+
+            test('on phone Done from the sheet shows Marked done', async () => {
+                stub(true);
+                render(<RemindersPage />);
+                await userEvent.click(screen.getByText('Buy milk'));
+                await userEvent.click(within(screen.getByLabelText('Buy milk')).getByRole('button', { name: 'Done' }));
+                expect(await screen.findByRole('status')).toHaveTextContent('Marked done');
+            });
+
+            test('on phone Dismiss shows Dismissed', async () => {
+                stub(true);
+                render(<RemindersPage />);
+                await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+                await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
+                expect(await screen.findByRole('status')).toHaveTextContent('Dismissed');
+            });
+
+            test('a failed action on phone shows no toast', async () => {
+                stub(true);
+                hook.done.mockResolvedValue(false);
+                render(<RemindersPage />);
+                await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+                expect(hook.done).toHaveBeenCalledWith(1);
+                expect(screen.queryByRole('status')).not.toBeInTheDocument();
+            });
+
+            test('on desktop no toast appears', async () => {
+                render(<RemindersPage />);
+                await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+                expect(hook.done).toHaveBeenCalledWith(1);
+                expect(screen.queryByRole('status')).not.toBeInTheDocument();
+            });
         });
 
         test('on desktop tapping a card body opens the edit form', async () => {

@@ -515,3 +515,24 @@
     border: 2px solid var(--color-success);
     font-size: var(--font-xl);
 }
+
+.reminders-page .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--space-md));
+    transform: translateX(-50%);
+    z-index: calc(var(--z-tab-bar) + 1);
+    background: var(--bg-dark);
+    color: var(--text-white);
+    border: 2px solid var(--color-success);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    font-size: var(--font-lg);
+    font-weight: bold;
+    max-width: calc(100vw - var(--space-xl));
+}
+
+.reminders-page--tray .toast {
+    bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--tray-bar-room));
+}

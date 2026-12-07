@@ -7,6 +7,7 @@ import usePlaces from '../../hooks/usePlaces';
 import { firstLane, lanesByDue, waitingCardsShown } from '../../lib/reminderGroups';
 import { filterByTag, NO_TAG, tagBarItems, tagsInUse } from '../../lib/reminderTags';
 import { todayKey } from '../../lib/dates';
+import Toast from '../Combinations/Toast';
 import FormDialog, { confirmDiscard } from '../AddressBook/FormDialog';
 import GatePanel from './GatePanel';
 import GateRow from './GateRow';
@@ -70,6 +71,7 @@ const RemindersPage = () => {
     const [laneChoice, setLaneChoice] = useState(null);
     const [areCardsExpanded, setAreCardsExpanded] = useState(false);
     const [chosenTagId, setChosenTagId] = useState(null);
+    const [toast, setToast] = useState('');
 
     const closeDialog = () => {
         setDialog(null);
@@ -130,6 +132,19 @@ const RemindersPage = () => {
     const reloadWaiting = () => window.dispatchEvent(new Event('focus'));
 
     const closePanel = useCallback(() => setOpened(null), []);
+    const clearToast = useCallback(() => setToast(''), []);
+
+    // On phone the card is gone once acted on, so say what happened.
+    const withToast = (call, message) => async (id) => {
+        const didSucceed = await call(id);
+        if (didSucceed && isNarrow) setToast(message);
+        return didSucceed;
+    };
+    const cardActions = {
+        ...reminders,
+        done: withToast(reminders.done, 'Marked done'),
+        dismiss: withToast(reminders.dismiss, 'Dismissed'),
+    };
 
     const editReminder = (target) => {
         openDialog({ kind: 'form', reminder: target });
@@ -148,7 +163,7 @@ const RemindersPage = () => {
         <ul className="reminder-list">
             {items.map((reminder) => (
                 <li key={reminder.id}>
-                    <ReminderCard reminder={reminder} now={now} actions={reminders} onEdit={editReminder} onOpen={isNarrow ? openItem('reminder') : undefined} allTags={allTags} />
+                    <ReminderCard reminder={reminder} now={now} actions={cardActions} onEdit={editReminder} onOpen={isNarrow ? openItem('reminder') : undefined} allTags={allTags} />
                 </li>
             ))}
         </ul>
@@ -353,13 +368,15 @@ const RemindersPage = () => {
                         key={openedReminder.id}
                         reminder={openedReminder}
                         now={now}
-                        actions={reminders}
+                        actions={cardActions}
                         allTags={allTags}
                         onEdit={editFromSheet}
                         onClose={closePanel}
                     />
                 )}
             </div>
+
+            <Toast message={toast} onClear={clearToast} />
 
             <TrayBar tray={waiting.tray} timeZone={waiting.timeZone} now={now} onUndo={waiting.undo} onSend={waiting.send} />
 
