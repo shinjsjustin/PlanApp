@@ -170,6 +170,14 @@
     border: 2px solid var(--color-danger);
 }
 
+.reminders-lane-switch {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg-page);
+    padding: var(--space-sm) var(--space-md);
+}
+
 .reminders-lanes {
     display: grid;
     grid-template-columns: 1fr;
