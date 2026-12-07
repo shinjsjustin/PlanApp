@@ -4,8 +4,8 @@ import useReminders from '../../hooks/useReminders';
 import useWaiting from '../../hooks/useWaiting';
 import useIsNarrow from '../../hooks/useIsNarrow';
 import usePlaces from '../../hooks/usePlaces';
-import { firstLane, lanesByDue, newestCards } from '../../lib/reminderGroups';
-import { filterByTag, tagsInUse } from '../../lib/reminderTags';
+import { firstLane, lanesByDue, waitingCardsShown } from '../../lib/reminderGroups';
+import { filterByTag, NO_TAG, tagBarItems, tagsInUse } from '../../lib/reminderTags';
 import { todayKey } from '../../lib/dates';
 import FormDialog, { confirmDiscard } from '../AddressBook/FormDialog';
 import CardPanel from './CardPanel';
@@ -34,7 +34,6 @@ const SORTS = [
     { value: 'subcategory', label: 'Subcategory' },
     { value: 'created', label: 'Created' },
 ];
-const NARROW_WAITING_CARDS = 2;
 const DELETE_MESSAGE = 'Delete this reminder?';
 
 const OPEN_PARAM = 'open';
@@ -69,7 +68,7 @@ const RemindersPage = () => {
     const isNarrow = useIsNarrow();
     const [areFiltersShown, setAreFiltersShown] = useState(false);
     const [laneChoice, setLaneChoice] = useState(null);
-    const [areAllCardsShown, setAreAllCardsShown] = useState(false);
+    const [areCardsExpanded, setAreCardsExpanded] = useState(false);
     const [chosenTagId, setChosenTagId] = useState(null);
 
     const closeDialog = () => {
@@ -151,13 +150,14 @@ const RemindersPage = () => {
 
     const allTags = tagsInUse(reminders.reminders);
     // A tag that no longer appears in the list can't filter anything.
-    const chosenTag = allTags.find((tag) => tag.id === chosenTagId) || null;
-    const filtered = filterByTag(reminders.reminders, chosenTag ? chosenTag.id : null);
+    const tagItems = tagBarItems(reminders.reminders);
+    const chosenItem = tagItems.find((item) => item.key === chosenTagId) || tagItems[0];
+    const chosenKey = chosenItem.key;
+    const filtered = filterByTag(reminders.reminders, chosenKey);
     const lanes = lanesByDue(filtered, todayKey());
     const activeLane = laneChoice || firstLane(lanes);
     const shownLanes = isNarrow ? lanes.filter((lane) => lane.label === activeLane) : lanes;
-    const hiddenCardCount = isNarrow && !areAllCardsShown ? Math.max(waiting.cards.length - NARROW_WAITING_CARDS, 0) : 0;
-    const shownCards = hiddenCardCount > 0 ? newestCards(waiting.cards, NARROW_WAITING_CARDS) : waiting.cards;
+    const { shown: shownCards, hiddenCount: hiddenCardCount } = waitingCardsShown(waiting.cards, isNarrow, areCardsExpanded);
     const areControlsShown = !isNarrow || areFiltersShown;
 
     const hasWaiting = isOpenView && (waiting.gates.length > 0 || waiting.cards.length > 0);
@@ -166,15 +166,15 @@ const RemindersPage = () => {
 
     const tagsBar = isOpenView && allTags.length > 0 && (
         <div className="reminders-tags-bar" role="group" aria-label="Tags">
-            {allTags.map((tag) => (
+            {tagItems.map((item) => (
                 <button
-                    key={tag.id}
+                    key={String(item.key)}
                     type="button"
                     className="neon-button"
-                    aria-pressed={tag.id === chosenTag?.id}
-                    onClick={() => setChosenTagId(tag.id === chosenTag?.id ? null : tag.id)}
+                    aria-pressed={item.key === chosenKey}
+                    onClick={() => setChosenTagId(item.key === chosenKey ? null : item.key)}
                 >
-                    {tag.name}
+                    {`${item.label} (${item.count})`}
                 </button>
             ))}
         </div>
@@ -263,9 +263,9 @@ const RemindersPage = () => {
                                         <WaitingCardRow key={card.id} card={card} now={now} onOpen={openItem('card')} />
                                     ))}
                                 </ul>
-                                {hiddenCardCount > 0 && (
-                                    <button type="button" className="neon-button" onClick={() => setAreAllCardsShown(true)}>
-                                        {`Show ${hiddenCardCount} more`}
+                                {(hiddenCardCount > 0 || areCardsExpanded) && (
+                                    <button type="button" className="neon-button" onClick={() => setAreCardsExpanded(!areCardsExpanded)}>
+                                        {areCardsExpanded ? 'Show fewer' : `Show ${hiddenCardCount} more`}
                                     </button>
                                 )}
                             </section>
@@ -276,9 +276,9 @@ const RemindersPage = () => {
                 {reminders.status === 'loading' && <p>Loading reminders...</p>}
                 {reminders.status === 'ready' && isOpenView && (
                     <>
-                        {chosenTag && (
+                        {chosenKey !== null && (
                             <p className="reminders-filter-note">
-                                {`Showing ${filtered.length} of ${reminders.reminders.length} tagged ${chosenTag.name}`}
+                                {`Showing ${filtered.length} of ${reminders.reminders.length} ${chosenKey === NO_TAG ? 'with no tag' : `tagged ${chosenItem.label}`}`}
                                 <button type="button" className="neon-button" onClick={() => setChosenTagId(null)}>Clear filter</button>
                             </p>
                         )}

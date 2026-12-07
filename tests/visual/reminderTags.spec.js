@@ -38,8 +38,8 @@ test.describe('reminder tags', () => {
         test.skip(testInfo.project.name !== 'desktop-1440', 'Wide layouts are shot on the desktop project');
 
         await openLanes(page, DESKTOP);
-        await expect(tagsBar(page).getByRole('button', { name: 'Errands', exact: true })).toBeVisible();
-        await expect(tagsBar(page).getByRole('button', { name: 'Work', exact: true })).toBeVisible();
+        await expect(tagsBar(page).getByRole('button', { name: /^Errands \(\d+\)$/ })).toBeVisible();
+        await expect(tagsBar(page).getByRole('button', { name: /^Work \(\d+\)$/ })).toBeVisible();
         await shot(page, 'tags-desktop');
 
         await page.setViewportSize(TABLET);
@@ -61,11 +61,11 @@ test.describe('reminder tags', () => {
             await page.waitForLoadState('networkidle');
             await page.addStyleTag({ content: '.tab-bar, .tray-bar { display: none !important; }' });
             await expect(page.locator('.reminder-tag-pill', { hasText: NEW_TAG }).first()).toBeVisible();
-            await expect(tagsBar(page).getByRole('button', { name: NEW_TAG, exact: true })).toBeVisible();
+            await expect(tagsBar(page).getByRole('button', { name: new RegExp(`^${NEW_TAG} \\(\\d+\\)$`) })).toBeVisible();
             await shot(page, 'tag-created');
         }
 
-        await tagsBar(page).getByRole('button', { name: 'Errands', exact: true }).click();
+        await tagsBar(page).getByRole('button', { name: /^Errands \(\d+\)$/ }).click();
         await expect(page.getByText(/^Showing \d+ of \d+ tagged Errands/)).toBeVisible();
         await expect(page.getByText('Nothing here').first()).toBeVisible();
         await expect(page.getByRole('button', { name: 'Clear filter', exact: true })).toBeVisible();
@@ -87,7 +87,7 @@ test.describe('reminder tags', () => {
         await shot(page, 'tag-picker-phone');
         await card.getByRole('button', { name: 'Cancel', exact: true }).click();
 
-        await tagsBar(page).getByRole('button', { name: 'Errands', exact: true }).click();
+        await tagsBar(page).getByRole('button', { name: /^Errands \(\d+\)$/ }).click();
         await expect(page.getByText(/^Showing \d+ of \d+ tagged Errands/)).toBeVisible();
         await expect(page.getByRole('button', { name: 'Clear filter', exact: true })).toBeVisible();
         await page.getByRole('button', { name: 'Overdue (0)', exact: true }).click();

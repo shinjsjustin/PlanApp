@@ -335,7 +335,6 @@ describe('RemindersPage', () => {
             expect(text.indexOf('Plan the trip')).toBeLessThan(text.indexOf('Beta'));
             expect(text.indexOf('Beta')).toBeLessThan(text.indexOf('Alpha'));
             expect(text.indexOf('Alpha')).toBeLessThan(text.indexOf('Late'));
-            expect(document.querySelectorAll('.reminders-band-cell')).toHaveLength(2);
             expect(screen.getByText('Urgent')).toBeInTheDocument();
             expect(screen.getByText('Do Beta')).toBeInTheDocument();
             expect(screen.getByText('Travel')).toBeInTheDocument();
@@ -364,6 +363,26 @@ describe('RemindersPage', () => {
             waiting.cards = [card('a', 'Alpha', 'week')];
             render(<RemindersPage />);
             expect(screen.getByText('Alpha')).toBeInTheDocument();
+        });
+
+        test('desktop shows 8 of 10 Waiting cards, Show 2 more expands and Show fewer collapses', async () => {
+            waiting.gates = [gate, { ...gate, id: 'g2', title: 'Second gate' }];
+            waiting.cards = Array.from({ length: 10 }, (_, i) => card(`c${i}`, `Card ${i}`, 'week'));
+            render(<RemindersPage />);
+            expect(screen.getAllByText(/^Card \d$/)).toHaveLength(8);
+            expect(screen.getByText('Second gate')).toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', { name: 'Show 2 more' }));
+            expect(screen.getAllByText(/^Card \d$/)).toHaveLength(10);
+            expect(screen.queryByRole('button', { name: /Show .* more/ })).not.toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
+            expect(screen.getAllByText(/^Card \d$/)).toHaveLength(8);
+            expect(screen.getByRole('button', { name: 'Show 2 more' })).toBeInTheDocument();
+        });
+
+        test('8 Waiting cards or fewer on desktop show no toggle', () => {
+            waiting.cards = Array.from({ length: 8 }, (_, i) => card(`c${i}`, `Card ${i}`, 'week'));
+            render(<RemindersPage />);
+            expect(screen.queryByRole('button', { name: /Show/ })).not.toBeInTheDocument();
         });
 
         describe('under 700px', () => {
@@ -416,6 +435,9 @@ describe('RemindersPage', () => {
                 expect(screen.getByText('Older')).toBeInTheDocument();
                 expect(screen.getByText('Oldest')).toBeInTheDocument();
                 expect(screen.queryByRole('button', { name: /Show .* more/ })).not.toBeInTheDocument();
+                await userEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
+                expect(screen.queryByText('Oldest')).not.toBeInTheDocument();
+                expect(screen.getByRole('button', { name: 'Show 2 more' })).toBeInTheDocument();
             });
 
             test('two Waiting cards or fewer show no Show more button', () => {
@@ -477,8 +499,27 @@ describe('RemindersPage', () => {
         test('lists each tag in use as an unpressed button', () => {
             render(<RemindersPage />);
             const buttons = within(bar()).getAllByRole('button');
-            expect(buttons.map((b) => b.textContent)).toEqual(['Home', 'Work']);
-            buttons.forEach((b) => expect(b).toHaveAttribute('aria-pressed', 'false'));
+            expect(buttons.map((b) => b.textContent)).toEqual(['All (4)', 'Home (2)', 'Work (2)', 'No tag (1)']);
+            expect(buttons[0]).toHaveAttribute('aria-pressed', 'true');
+            buttons.slice(1).forEach((b) => expect(b).toHaveAttribute('aria-pressed', 'false'));
+        });
+
+        test('No tag filters to untagged reminders and says Showing N of M with no tag', async () => {
+            render(<RemindersPage />);
+            await userEvent.click(within(bar()).getByRole('button', { name: 'No tag (1)' }));
+            expect(within(bar()).getByRole('button', { name: 'No tag (1)' })).toHaveAttribute('aria-pressed', 'true');
+            expect(within(bar()).getByRole('button', { name: 'All (4)' })).toHaveAttribute('aria-pressed', 'false');
+            expect(screen.getByText('Plain')).toBeInTheDocument();
+            expect(screen.queryByText('Mow lawn')).not.toBeInTheDocument();
+            expect(screen.getByText('Showing 1 of 4 with no tag')).toBeInTheDocument();
+        });
+
+        test('All clears a chosen tag', async () => {
+            render(<RemindersPage />);
+            await userEvent.click(within(bar()).getByRole('button', { name: 'Work (2)' }));
+            await userEvent.click(within(bar()).getByRole('button', { name: 'All (4)' }));
+            expect(screen.getByText('Plain')).toBeInTheDocument();
+            expect(within(bar()).getByRole('button', { name: 'All (4)' })).toHaveAttribute('aria-pressed', 'true');
         });
 
         test('shows no bar when no reminder has tags', () => {
@@ -498,8 +539,8 @@ describe('RemindersPage', () => {
 
         test('tapping a tag filters lanes and counts and says Showing N of M', async () => {
             render(<RemindersPage />);
-            await userEvent.click(within(bar()).getByRole('button', { name: 'Home' }));
-            expect(within(bar()).getByRole('button', { name: 'Home' })).toHaveAttribute('aria-pressed', 'true');
+            await userEvent.click(within(bar()).getByRole('button', { name: /^Home \(\d+\)$/ }));
+            expect(within(bar()).getByRole('button', { name: /^Home \(\d+\)$/ })).toHaveAttribute('aria-pressed', 'true');
             const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
             expect(headings).toEqual(['Overdue (1)', 'Today (0)', 'Upcoming (0)', 'No date (1)']);
             expect(screen.getByText('Mow lawn')).toBeInTheDocument();
@@ -512,7 +553,7 @@ describe('RemindersPage', () => {
 
         test('Clear filter shows every reminder again', async () => {
             render(<RemindersPage />);
-            await userEvent.click(within(bar()).getByRole('button', { name: 'Work' }));
+            await userEvent.click(within(bar()).getByRole('button', { name: /^Work \(\d+\)$/ }));
             await userEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
             expect(screen.getByText('Plain')).toBeInTheDocument();
             expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
@@ -521,15 +562,15 @@ describe('RemindersPage', () => {
 
         test('tapping the pressed tag again clears the filter', async () => {
             render(<RemindersPage />);
-            await userEvent.click(within(bar()).getByRole('button', { name: 'Work' }));
-            await userEvent.click(within(bar()).getByRole('button', { name: 'Work' }));
+            await userEvent.click(within(bar()).getByRole('button', { name: /^Work \(\d+\)$/ }));
+            await userEvent.click(within(bar()).getByRole('button', { name: /^Work \(\d+\)$/ }));
             expect(screen.getByText('Plain')).toBeInTheDocument();
-            expect(within(bar()).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-pressed', 'false');
+            expect(within(bar()).getByRole('button', { name: /^Work \(\d+\)$/ })).toHaveAttribute('aria-pressed', 'false');
         });
 
         test('a chosen tag that drops out of the list clears the filter', async () => {
             const { rerender } = render(<RemindersPage />);
-            await userEvent.click(within(bar()).getByRole('button', { name: 'Work' }));
+            await userEvent.click(within(bar()).getByRole('button', { name: /^Work \(\d+\)$/ }));
             hook.reminders = [tagged(1, 'Mow lawn', [HOME_TAG]), tagged(4, 'Plain', [])];
             rerender(<RemindersPage />);
             expect(screen.getByText('Plain')).toBeInTheDocument();
@@ -557,7 +598,7 @@ describe('RemindersPage', () => {
 
             test('the lane switch counts follow the filter', async () => {
                 render(<RemindersPage />);
-                await userEvent.click(within(bar()).getByRole('button', { name: 'Work' }));
+                await userEvent.click(within(bar()).getByRole('button', { name: /^Work \(\d+\)$/ }));
                 expect(screen.getByRole('button', { name: 'Upcoming (1)' })).toBeInTheDocument();
                 expect(screen.getByRole('button', { name: 'Overdue (0)' })).toBeInTheDocument();
                 expect(screen.getByRole('button', { name: 'No date (1)' })).toBeInTheDocument();

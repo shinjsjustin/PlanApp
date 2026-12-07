@@ -82,16 +82,26 @@
     display: block;
 }
 
-@media (min-width: 700px) {
-    .reminders-band {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        align-items: start;
-        gap: var(--space-md);
-    }
+.reminders-band-cell {
+    grid-column: 1 / -1;
+}
 
-    .reminders-band-cell:only-child {
-        grid-column: 1 / -1;
+.reminders-band .waiting-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: var(--space-sm);
+}
+
+@media (min-width: 700px) {
+    .reminders-band .waiting-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1200px) {
+    .reminders-band .waiting-list {
+        grid-template-columns: repeat(4, 1fr);
     }
 }
 
