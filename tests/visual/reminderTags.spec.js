@@ -6,7 +6,7 @@ const { test, expect } = require('@playwright/test');
 const { guardReadOnly } = require('./session');
 
 const SCREENSHOT_DIR = 'visual-screenshots';
-const RENDERS_DIR = path.join('.handoffs', 'renders', 'IDEA-0036', 'P3');
+const RENDERS_DIR = path.join('.handoffs', 'renders', 'IDEA-0036', 'P4');
 const DESKTOP = { width: 1440, height: 900 };
 const TABLET = { width: 820, height: 1180 };
 const PHONE = { width: 390, height: 844 };
@@ -79,8 +79,19 @@ test.describe('reminder tags', () => {
         await expect(tagsBar(page)).toBeVisible();
         await shot(page, 'tags-phone');
 
+        // Typing a name only opens the picker; Cancel closes it without saving.
+        const card = page.locator('.reminder-card').first();
+        await card.getByRole('button', { name: '+ Tag', exact: true }).click();
+        await card.getByLabel('Tag name').fill(NEW_TAG);
+        await expect(card.getByRole('button', { name: 'Create tag', exact: true })).toBeVisible();
+        await shot(page, 'tag-picker-phone');
+        await card.getByRole('button', { name: 'Cancel', exact: true }).click();
+
         await tagsBar(page).getByRole('button', { name: 'Errands', exact: true }).click();
+        await expect(page.getByText(/^Showing \d+ of \d+ tagged Errands/)).toBeVisible();
         await expect(page.getByRole('button', { name: 'Clear filter', exact: true })).toBeVisible();
+        await page.getByRole('button', { name: 'Overdue (0)', exact: true }).click();
+        await expect(page.getByText('Nothing here').first()).toBeVisible();
         await shot(page, 'tag-filter-phone');
     });
 });
