@@ -13,14 +13,14 @@ const WAITING_CARDS = CARD_COUNT + 1;
 const PHONE_CARDS_SHOWN = 3;
 const HEADER_SLACK_PX = 4;
 const PINNED_SLACK_PX = 1;
-const SHOT_MARGIN_PX = 16;
 
 const shotPath = (name) => {
     fs.mkdirSync(RENDERS_DIR, { recursive: true });
     return path.join(RENDERS_DIR, `${name}.png`);
 };
 
-const shot = (page, name) => page.screenshot({ path: shotPath(name) });
+// CSS scale keeps the file at the viewport size even on a 3x device.
+const shot = (page, name) => page.screenshot({ path: shotPath(name), scale: 'css' });
 
 // Fixed data: 37 waiting cards and a tray Bourne has received.
 const mockApi = async (page) => {
@@ -81,22 +81,12 @@ test.describe('phone header, menu, lanes and waiting cards', () => {
 
         await expect(page.locator('.waiting-row--card')).toHaveCount(PHONE_CARDS_SHOWN);
         const seeAll = page.getByRole('button', { name: 'See all', exact: true });
+        await seeAll.scrollIntoViewIfNeeded();
         await expect(seeAll).toBeVisible();
 
-        // Three cards and See all don't fit one 844px screen, so grow the
-        // viewport just enough that the pinned bars sit below See all, shoot,
-        // then go back to 390x844.
-        const toggleBottom = await seeAll.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
-        const barsHeight = await page.evaluate(() => {
-            const tab = document.querySelector('.tab-bar');
-            const tray = document.querySelector('.tray-bar');
-            return (tab ? tab.offsetHeight : 0) + (tray ? tray.offsetHeight : 0);
-        });
-        await page.setViewportSize({ width: PHONE.width, height: Math.ceil(toggleBottom + SHOT_MARGIN_PX + barsHeight) });
-        await settle(page);
+        // Shoot the header at the phone size, scrolled back to the top.
+        await scrollTo(page, 0);
         await shot(page, 'header-phone');
-        await page.setViewportSize(PHONE);
-        await settle(page);
 
         await page.getByRole('button', { name: 'More', exact: true }).click();
         const panel = page.locator('.reminders-menu-panel');
