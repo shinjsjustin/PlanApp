@@ -21,7 +21,7 @@ const detailLines = ({ place, subcategory, person, project, todo, dueDate, dueTi
         snoozed: snoozedUntil && `Snoozed until ${formatAlert(snoozedUntil)}`,
     }).filter(([, text]) => text);
 
-export default function ReminderCard({ reminder, now, actions, onEdit, allTags = [] }) {
+export default function ReminderCard({ reminder, now, actions, onEdit, onOpen, allTags = [] }) {
     const { id, title, priority, status, overdue, tags = [] } = reminder;
     const [isPickingTag, setIsPickingTag] = useState(false);
     const [panel, setPanel] = useState(null);
@@ -43,7 +43,7 @@ export default function ReminderCard({ reminder, now, actions, onEdit, allTags =
 
     return (
         <article className="reminder-card">
-            <button type="button" className="reminder-card-body" onClick={() => onEdit(reminder)}>
+            <button type="button" className="reminder-card-body" onClick={() => (onOpen || onEdit)(reminder)}>
                 <span className="reminder-card-title">
                     <span>{title}</span>
                     {priority === 'high' && <span className="reminder-badge">High priority</span>}

@@ -874,4 +874,50 @@ describe('RemindersPage', () => {
             expect(screen.queryByText(/ready for Bourne/)).not.toBeInTheDocument();
         });
     });
+
+    describe('card sheet', () => {
+        const stub = (matches) => {
+            window.matchMedia = jest.fn().mockReturnValue({
+                matches, addEventListener: jest.fn(), removeEventListener: jest.fn(),
+            });
+        };
+        beforeEach(() => {
+            hook.reminders = [{ ...reminder(1, 'Buy milk'), dueDate: todayKey() }];
+        });
+        afterEach(() => {
+            delete window.matchMedia;
+        });
+
+        test('on phone tapping a card body opens the sheet named after the reminder', async () => {
+            stub(true);
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByText('Buy milk'));
+            expect(screen.getByLabelText('Buy milk')).toBeInTheDocument();
+            expect(screen.queryByText('form for Buy milk')).not.toBeInTheDocument();
+        });
+
+        test('Edit in the sheet closes it and opens the form', async () => {
+            stub(true);
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByText('Buy milk'));
+            await userEvent.click(within(screen.getByLabelText('Buy milk')).getByRole('button', { name: 'Edit' }));
+            expect(screen.getByText('form for Buy milk')).toBeInTheDocument();
+            expect(screen.queryByLabelText('Buy milk')).not.toBeInTheDocument();
+        });
+
+        test('Done in the sheet calls the page action and closes it', async () => {
+            stub(true);
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByText('Buy milk'));
+            await userEvent.click(within(screen.getByLabelText('Buy milk')).getByRole('button', { name: 'Done' }));
+            expect(hook.done).toHaveBeenCalledWith(1);
+            await waitFor(() => expect(screen.queryByLabelText('Buy milk')).not.toBeInTheDocument());
+        });
+
+        test('on desktop tapping a card body opens the edit form', async () => {
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByText('Buy milk'));
+            expect(screen.getByText('form for Buy milk')).toBeInTheDocument();
+        });
+    });
 });

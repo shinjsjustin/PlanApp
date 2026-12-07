@@ -117,3 +117,15 @@ describe('tags', () => {
         expect(actions.addTag).not.toHaveBeenCalled();
     });
 });
+
+test('with onOpen the body tap calls onOpen, not onEdit', () => {
+    const actions = { done: jest.fn() };
+    const onEdit = jest.fn();
+    const onOpen = jest.fn();
+    render(<ReminderCard reminder={open} now={NOW} actions={actions} onEdit={onEdit} onOpen={onOpen} />);
+    fireEvent.click(screen.getByText('Drop off paperwork'));
+    expect(onOpen).toHaveBeenCalledWith(open);
+    expect(onEdit).not.toHaveBeenCalled();
+    click('Edit');
+    expect(onEdit).toHaveBeenCalledWith(open);
+});

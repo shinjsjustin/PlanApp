@@ -499,3 +499,19 @@
         font-size: var(--font-base);
     }
 }
+
+.reminder-sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-top: var(--space-sm);
+}
+
+.reminders-page .reminder-sheet-done {
+    flex: 1 1 100%;
+    min-height: 64px;
+    background: var(--color-success);
+    color: var(--text-white);
+    border: 2px solid var(--color-success);
+    font-size: var(--font-xl);
+}

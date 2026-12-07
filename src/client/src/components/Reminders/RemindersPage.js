@@ -14,6 +14,7 @@ import PushButton from './PushButton';
 import RemindersMenu from './RemindersMenu';
 import ReminderForm from './ReminderForm';
 import ReminderCard from './ReminderCard';
+import ReminderSheet from './ReminderSheet';
 import SubcategoryManager from './SubcategoryManager';
 import TrayBar from './TrayBar';
 import WaitingCard from './WaitingCard';
@@ -136,11 +137,18 @@ const RemindersPage = () => {
 
     const openedGate = opened?.kind === 'gate' ? waiting.gates.find((g) => g.id === opened.id) : null;
 
+    const openedReminder = opened?.kind === 'reminder' ? reminders.reminders.find((r) => r.id === opened.id) : null;
+
+    const editFromSheet = (target) => {
+        closePanel();
+        editReminder(target);
+    };
+
     const renderCards = (items) => (
         <ul className="reminder-list">
             {items.map((reminder) => (
                 <li key={reminder.id}>
-                    <ReminderCard reminder={reminder} now={now} actions={reminders} onEdit={editReminder} allTags={allTags} />
+                    <ReminderCard reminder={reminder} now={now} actions={reminders} onEdit={editReminder} onOpen={isNarrow ? openItem('reminder') : undefined} allTags={allTags} />
                 </li>
             ))}
         </ul>
@@ -337,6 +345,17 @@ const RemindersPage = () => {
                         timeZone={waiting.timeZone}
                         onPress={waiting.press}
                         onClosed={reloadWaiting}
+                        onClose={closePanel}
+                    />
+                )}
+                {openedReminder && (
+                    <ReminderSheet
+                        key={openedReminder.id}
+                        reminder={openedReminder}
+                        now={now}
+                        actions={reminders}
+                        allTags={allTags}
+                        onEdit={editFromSheet}
                         onClose={closePanel}
                     />
                 )}
