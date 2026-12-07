@@ -334,7 +334,7 @@ describe('RemindersPage', () => {
             const text = document.body.textContent;
             expect(text.indexOf('Plan the trip')).toBeLessThan(text.indexOf('Beta'));
             expect(text.indexOf('Beta')).toBeLessThan(text.indexOf('Alpha'));
-            expect(text.indexOf('Alpha')).toBeLessThan(text.indexOf('Late'));
+            expect(text.indexOf('Alpha')).toBeLessThan(text.indexOf('Overdue (2)'));
             expect(screen.getByText('Urgent')).toBeInTheDocument();
             expect(screen.getByText('Do Beta')).toBeInTheDocument();
             expect(screen.getByText('Travel')).toBeInTheDocument();
@@ -416,7 +416,7 @@ describe('RemindersPage', () => {
                 expect(screen.queryByText('Late')).not.toBeInTheDocument();
             });
 
-            test('shows all gates, the 2 newest Waiting cards and a Show N more button', async () => {
+            test('shows all gates, the 3 newest Waiting cards and a See all button', async () => {
                 waiting.gates = [gate, { ...gate, id: 'g2', title: 'Second gate' }];
                 waiting.cards = [
                     card('a', 'Oldest', 'week', '2000-01-01T00:00:00.000Z'),
@@ -429,21 +429,20 @@ describe('RemindersPage', () => {
                 expect(screen.getByText('Second gate')).toBeInTheDocument();
                 expect(screen.getByText('Newest')).toBeInTheDocument();
                 expect(screen.getByText('Middle')).toBeInTheDocument();
-                expect(screen.queryByText('Older')).not.toBeInTheDocument();
-                expect(screen.queryByText('Oldest')).not.toBeInTheDocument();
-                await userEvent.click(screen.getByRole('button', { name: 'Show 2 more' }));
                 expect(screen.getByText('Older')).toBeInTheDocument();
+                expect(screen.queryByText('Oldest')).not.toBeInTheDocument();
+                await userEvent.click(screen.getByRole('button', { name: 'See all' }));
                 expect(screen.getByText('Oldest')).toBeInTheDocument();
-                expect(screen.queryByRole('button', { name: /Show .* more/ })).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', { name: 'See all' })).not.toBeInTheDocument();
                 await userEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
                 expect(screen.queryByText('Oldest')).not.toBeInTheDocument();
-                expect(screen.getByRole('button', { name: 'Show 2 more' })).toBeInTheDocument();
+                expect(screen.getByRole('button', { name: 'See all' })).toBeInTheDocument();
             });
 
-            test('two Waiting cards or fewer show no Show more button', () => {
-                waiting.cards = [card('a', 'Alpha', 'week'), card('b', 'Beta', 'week')];
+            test('three Waiting cards or fewer show no See all button', () => {
+                waiting.cards = [card('a', 'Alpha', 'week'), card('b', 'Beta', 'week'), card('c', 'Gamma', 'week')];
                 render(<RemindersPage />);
-                expect(screen.queryByRole('button', { name: /Show .* more/ })).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', { name: 'See all' })).not.toBeInTheDocument();
             });
 
             test('Place, views and Sort sit behind one Filters button', async () => {
@@ -608,67 +607,38 @@ describe('RemindersPage', () => {
 
     describe('item panel', () => {
         const card = { id: 'c1', title: 'Pick venue', body: 'Choose one', area: 'Events', link: 'https://x.test/a', weight: 'week', createdAt: '2000-01-01T00:00:00.000Z' };
-        const openCard = async () => {
+        const renderCard = () => {
             hook.reminders = [];
             waiting.cards = [card];
             render(<RemindersPage />);
-            await userEvent.click(screen.getByRole('button', { name: /Pick venue/ }));
-            return screen.getByRole('complementary');
         };
 
-        test('tapping a card opens its panel with details, link and the three actions', async () => {
-            const panel = await openCard();
-            expect(within(panel).getByText('Area: Events')).toBeInTheDocument();
-            expect(within(panel).getByText(/^Since /)).toBeInTheDocument();
-            expect(within(panel).getByRole('link')).toHaveAttribute('href', 'https://x.test/a');
-            for (const name of ['Done', 'Reply', 'Later', 'Close']) {
-                expect(within(panel).getByRole('button', { name })).toBeInTheDocument();
+        test('a Waiting card shows its actions inline and opens no side panel', async () => {
+            renderCard();
+            expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', 'https://x.test/a');
+            for (const name of ['Done', 'Reply', 'Later']) {
+                expect(screen.getByRole('button', { name })).toBeInTheDocument();
             }
-        });
-
-        test('Escape and Close shut the panel', async () => {
-            await openCard();
-            await userEvent.keyboard('{Escape}');
-            expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-            await userEvent.click(screen.getByRole('button', { name: /Pick venue/ }));
-            await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+            await userEvent.click(screen.getByText('Pick venue'));
             expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
         });
 
-        test('Done calls done for the card and closes the panel', async () => {
-            await openCard();
+        test('Done calls done for the card', async () => {
+            renderCard();
             await userEvent.click(screen.getByRole('button', { name: 'Done' }));
             expect(waiting.done).toHaveBeenCalledWith('c1');
-            await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
         });
 
         test('Reply sends the typed text with Add to tray', async () => {
-            await openCard();
+            renderCard();
             await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
-            expect(screen.getByRole('button', { name: 'Add to tray' })).toBeDisabled();
             await userEvent.type(screen.getByLabelText('Your reply'), 'Hall B');
             await userEvent.click(screen.getByRole('button', { name: 'Add to tray' }));
             expect(waiting.reply).toHaveBeenCalledWith('c1', 'Hall B');
-            await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
-        });
-
-        test('with the Reply box open, Later still works', async () => {
-            await openCard();
-            await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
-            await userEvent.click(screen.getByRole('button', { name: 'Later' }));
-            await userEvent.click(screen.getByRole('button', { name: 'Tomorrow' }));
-            expect(waiting.later).toHaveBeenCalledTimes(1);
-        });
-
-        test('with the Reply box open, Done still closes the card', async () => {
-            await openCard();
-            await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
-            await userEvent.click(screen.getByRole('button', { name: 'Done' }));
-            expect(waiting.done).toHaveBeenCalledWith('c1');
         });
 
         test('Later on a card calls later with the next-day time', async () => {
-            await openCard();
+            renderCard();
             await userEvent.click(screen.getByRole('button', { name: 'Later' }));
             await userEvent.click(screen.getByRole('button', { name: 'Tomorrow' }));
             expect(waiting.later).toHaveBeenCalledTimes(1);
@@ -679,20 +649,20 @@ describe('RemindersPage', () => {
         });
 
         test('Pick a date sends nine in the morning on that date', async () => {
-            await openCard();
+            renderCard();
             await userEvent.click(screen.getByRole('button', { name: 'Later' }));
             await userEvent.click(screen.getByRole('button', { name: 'Pick a date' }));
             fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2999-03-04' } });
             expect(waiting.later).toHaveBeenCalledWith('c1', new Date(2999, 2, 4, 9).toISOString());
         });
 
-        test('a failed card action shows its message and keeps the panel open', async () => {
+        test('a failed card action shows its message on the card', async () => {
             waiting.done.mockRejectedValue(new Error('Card is not open'));
-            const panel = await openCard();
+            renderCard();
             await userEvent.click(screen.getByRole('button', { name: 'Done' }));
-            expect(await within(panel).findByRole('alert')).toHaveTextContent('Card is not open');
-            expect(screen.getByRole('complementary')).toBeInTheDocument();
+            expect(await screen.findByRole('alert')).toHaveTextContent('Card is not open');
         });
+
 
         test('a reminder card Done calls done for it', async () => {
             render(<RemindersPage />);

@@ -26,9 +26,9 @@ export const newestCards = (cards, n) => [...cards]
     .slice(0, n);
 
 export const WAITING_DESKTOP_CAP = 8;
-export const WAITING_PHONE_CAP = 2;
+export const WAITING_PHONE_CAP = 3;
 
-/** The Waiting cards to render: all when expanded, else the first 8 (desktop) or 2 newest (phone). */
+/** The Waiting cards to render: all when expanded, else the first 8 (desktop) or 3 newest (phone). */
 export const waitingCardsShown = (cards, isNarrow, isExpanded) => {
     if (isExpanded) return { shown: cards, hiddenCount: 0 };
     const shown = isNarrow

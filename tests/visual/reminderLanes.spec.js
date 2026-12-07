@@ -67,7 +67,7 @@ test.describe('reminder lanes', () => {
         await shot(page, 'history-desktop');
     });
 
-    test('phone lanes, lane switch and Show more', async ({ page }, testInfo) => {
+    test('phone lanes, lane switch and 3 cards', async ({ page }, testInfo) => {
         test.skip(testInfo.project.name !== 'iphone', 'The lane switch only shows on the phone');
 
         await openLanes(page, PHONE);
@@ -79,8 +79,9 @@ test.describe('reminder lanes', () => {
         await expect(page.getByRole('button', { name: /^Today \(\d+\)$/ })).toHaveAttribute('aria-pressed', 'true');
         await shot(page, 'phone-today');
 
-        await page.getByRole('button', { name: 'Show 1 more' }).click();
-        await expect(page.getByRole('button', { name: 'Show 1 more' })).toHaveCount(0);
+        // The seed has 3 Waiting cards, all of them shown, so there is nothing to expand.
+        await expect(page.locator('.waiting-row--card')).toHaveCount(3);
+        await expect(page.getByRole('button', { name: 'See all', exact: true })).toHaveCount(0);
         await shot(page, 'phone-more');
     });
 });

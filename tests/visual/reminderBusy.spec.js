@@ -14,7 +14,7 @@ const PHONE = { width: 390, height: 844 };
 const MIN_BUTTON_FONT_PX = 16;
 const MAX_LANE_SCREENS = 2;
 const SHOWN_CARDS = 8;
-const PHONE_CARDS = 2;
+const PHONE_CARDS = 3;
 const SAME_TOP_PX = 1;
 
 const shot = async (page, name) => {
@@ -133,18 +133,18 @@ test.describe('busy reminders page', () => {
         await shot(page, 'buttons-desktop');
     });
 
-    test('phone band, Show more, tags and buttons', async ({ page }, testInfo) => {
+    test('phone band, See all, tags and buttons', async ({ page }, testInfo) => {
         test.skip(testInfo.project.name !== 'iphone', 'The phone path only shows on the phone');
 
         await openBusy(page, PHONE);
         await expect(page.locator('.waiting-row--gate')).toHaveCount(3);
         await expect(page.locator('.waiting-row--card')).toHaveCount(PHONE_CARDS);
-        await expect(page.getByRole('button', { name: `Show ${CARD_COUNT - PHONE_CARDS} more`, exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'See all', exact: true })).toBeVisible();
         await page.getByRole('button', { name: 'Filters', exact: true }).click();
         await expectViewButtonsReadable(page);
         await shot(page, 'busy-phone');
 
-        await page.getByRole('button', { name: `Show ${CARD_COUNT - PHONE_CARDS} more`, exact: true }).click();
+        await page.getByRole('button', { name: 'See all', exact: true }).click();
         await expect(page.getByRole('button', { name: 'Show fewer', exact: true })).toBeVisible();
         await shot(page, 'busy-phone-more');
         await page.getByRole('button', { name: 'Show fewer', exact: true }).click();

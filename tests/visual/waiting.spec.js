@@ -34,9 +34,9 @@ test.describe('waiting', () => {
         await guardReadOnly(page);
 
         await openList(page);
-        // The phone shows the 2 newest cards; the rest sit behind Show more.
-        const showMore = page.getByRole('button', { name: /^Show \d+ more$/ });
-        if (isPhone && (await showMore.isVisible())) await showMore.click();
+        // The phone shows the 3 newest cards; the rest sit behind See all.
+        const seeAll = page.getByRole('button', { name: 'See all', exact: true });
+        if (isPhone && (await seeAll.isVisible())) await seeAll.click();
         await expect(page.getByText('Pick a venue for the family dinner')).toBeVisible();
         // The fixed bottom nav and tray bar would cover cards in a full-page shot;
         // the tray has its own shots below.
@@ -44,16 +44,15 @@ test.describe('waiting', () => {
         await shot(page, `reminders-${label}-list`);
         await hideNav.evaluate((node) => node.remove());
 
-        await page.getByRole('button', { name: /Pick a venue for the family dinner/ }).click();
-        const panel = page.getByRole('complementary');
-        await expect(panel.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
-        await expect(panel.getByRole('button', { name: 'Reply', exact: true })).toBeVisible();
-        await expect(panel.getByRole('button', { name: 'Later', exact: true })).toBeVisible();
+        const venue = page.locator('.waiting-row--card').filter({ hasText: 'Pick a venue for the family dinner' });
+        await expect(venue.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+        await expect(venue.getByRole('button', { name: 'Reply', exact: true })).toBeVisible();
+        await expect(venue.getByRole('button', { name: 'Later', exact: true })).toBeVisible();
+        await expect(page.getByRole('complementary')).toHaveCount(0);
         await shot(page, `reminders-${label}-card`);
-        await page.getByRole('button', { name: 'Reply', exact: true }).click();
-        await expect(page.getByRole('button', { name: 'Add to tray' })).toBeVisible();
+        await venue.getByRole('button', { name: 'Reply', exact: true }).click();
+        await expect(venue.getByRole('button', { name: 'Add to tray' })).toBeVisible();
         await shot(page, `reminders-${label}-reply`);
-        await page.getByRole('button', { name: 'Close', exact: true }).click();
 
         // The phone shows one lane at a time; Tomorrow's reminder is in Upcoming.
         if (isPhone) await page.getByRole('button', { name: /^Upcoming \(/ }).click();

@@ -20,6 +20,8 @@
   --amber:  #f2a92f;
   --slate:  #8a97a0;
   --urgent: #ff6a3d;
+  /* Room kept under the page for the tray strip above the tab bar */
+  --tray-bar-room: calc(var(--space-xl) * 7);
 
   /* Text */
   --text-primary:   #333;
@@ -182,11 +184,5 @@ button:focus-visible {
   /* index.css loads first, so beat .place-select select (Places.css) on specificity. */
   :root .place-select select {
     font-size: var(--font-md);
-  }
-
-  /* Reminders.css .reminders-page padding drops Waiting.css's tray padding; restore it
-     so the last card clears the tray strip above the tab bar. */
-  .reminders-page.reminders-page--tray {
-    padding-bottom: calc(var(--tab-bar-height) + 200px);
   }
 }

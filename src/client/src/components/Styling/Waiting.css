@@ -314,6 +314,17 @@
     text-shadow: none;
 }
 
-.reminders-page--tray {
-    padding-bottom: calc(var(--tab-bar-height) + 200px);
+.reminders-page.reminders-page--tray {
+    padding-bottom: calc(var(--tab-bar-height) + var(--tray-bar-room));
+}
+
+.waiting-body {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.waiting-row--card {
+    padding: var(--space-md);
 }

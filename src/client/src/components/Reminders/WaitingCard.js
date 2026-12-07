@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 
-import { cardWaited } from '../../lib/waitingLabels';
-import ItemPanel from './ItemPanel';
+import { WEIGHT_TAGS, cardWaited } from '../../lib/waitingLabels';
 import LaterChoices from './LaterChoices';
+import '../Styling/Reminders.css';
 import '../Styling/Waiting.css';
 
-// A waiting card. The hook actions reject with an error that is shown here.
-export default function CardPanel({ card, now, onDone, onReply, onLater, onClose }) {
+// A waiting card answered in place. The hook actions reject with an error that is shown here.
+export default function WaitingCard({ card, now, onDone, onReply, onLater }) {
     const [mode, setMode] = useState('actions');
     const [text, setText] = useState('');
     const [error, setError] = useState(null);
@@ -14,20 +14,23 @@ export default function CardPanel({ card, now, onDone, onReply, onLater, onClose
     const run = async (call) => {
         try {
             await call();
-            onClose();
+            setMode('actions');
+            setError(null);
         } catch (err) {
             setError(err.message);
         }
     };
 
     return (
-        <ItemPanel title={card.title} onClose={onClose}>
-            {card.body && <p className="waiting-line">{card.body}</p>}
-            {card.area && <p className="waiting-line">{`Area: ${card.area}`}</p>}
-            <p className="waiting-line">{`Since ${cardWaited(card.createdAt, now)}`}</p>
-            {card.link && <a className="waiting-link" href={card.link} target="_blank" rel="noreferrer">Open link</a>}
+        <li className="waiting-row waiting-row--card">
+            <span className="waiting-title">{card.title}</span>
+            {card.body && <span className="waiting-line waiting-body">{card.body}</span>}
+            <span className="waiting-meta">
+                <span className={`waiting-weight--${card.weight}`}>{WEIGHT_TAGS[card.weight]}</span>
+                <span className="waiting-line">{`Waited ${cardWaited(card.createdAt, now)}`}</span>
+                {card.link && <a className="waiting-link" href={card.link} target="_blank" rel="noreferrer">Open</a>}
+            </span>
             {error && <p role="alert" className="places-error">{error}</p>}
-
             <div className="item-panel-actions">
                 <button type="button" className="neon-button waiting-done" onClick={() => run(() => onDone(card.id))}>Done</button>
                 <button type="button" className="neon-button" onClick={() => setMode('reply')}>Reply</button>
@@ -50,6 +53,6 @@ export default function CardPanel({ card, now, onDone, onReply, onLater, onClose
                 </div>
             )}
             {mode === 'later' && <LaterChoices now={now} onPick={(until) => run(() => onLater(card.id, until))} />}
-        </ItemPanel>
+        </li>
     );
 }

@@ -8,7 +8,6 @@ import { firstLane, lanesByDue, waitingCardsShown } from '../../lib/reminderGrou
 import { filterByTag, NO_TAG, tagBarItems, tagsInUse } from '../../lib/reminderTags';
 import { todayKey } from '../../lib/dates';
 import FormDialog, { confirmDiscard } from '../AddressBook/FormDialog';
-import CardPanel from './CardPanel';
 import GatePanel from './GatePanel';
 import GateRow from './GateRow';
 import PushButton from './PushButton';
@@ -16,7 +15,7 @@ import ReminderForm from './ReminderForm';
 import ReminderCard from './ReminderCard';
 import SubcategoryManager from './SubcategoryManager';
 import TrayBar from './TrayBar';
-import WaitingCardRow from './WaitingCardRow';
+import WaitingCard from './WaitingCard';
 import '../Styling/Places.css';
 import '../Styling/Reminders.css';
 import '../Styling/Waiting.css';
@@ -136,7 +135,6 @@ const RemindersPage = () => {
     };
 
     const openedGate = opened?.kind === 'gate' ? waiting.gates.find((g) => g.id === opened.id) : null;
-    const openedCard = opened?.kind === 'card' ? waiting.cards.find((c) => c.id === opened.id) : null;
 
     const renderCards = (items) => (
         <ul className="reminder-list">
@@ -260,12 +258,19 @@ const RemindersPage = () => {
                                 <h2 className="waiting-heading waiting-heading--cards">WAITING ON YOU</h2>
                                 <ul className="waiting-list">
                                     {shownCards.map((card) => (
-                                        <WaitingCardRow key={card.id} card={card} now={now} onOpen={openItem('card')} />
+                                        <WaitingCard
+                                            key={card.id}
+                                            card={card}
+                                            now={now}
+                                            onDone={waiting.done}
+                                            onReply={waiting.reply}
+                                            onLater={waiting.later}
+                                        />
                                     ))}
                                 </ul>
                                 {(hiddenCardCount > 0 || areCardsExpanded) && (
                                     <button type="button" className="neon-button" onClick={() => setAreCardsExpanded(!areCardsExpanded)}>
-                                        {areCardsExpanded ? 'Show fewer' : `Show ${hiddenCardCount} more`}
+                                        {areCardsExpanded ? 'Show fewer' : (isNarrow ? 'See all' : `Show ${hiddenCardCount} more`)}
                                     </button>
                                 )}
                             </section>
@@ -320,17 +325,6 @@ const RemindersPage = () => {
                         timeZone={waiting.timeZone}
                         onPress={waiting.press}
                         onClosed={reloadWaiting}
-                        onClose={closePanel}
-                    />
-                )}
-                {openedCard && (
-                    <CardPanel
-                        key={openedCard.id}
-                        card={openedCard}
-                        now={now}
-                        onDone={waiting.done}
-                        onReply={waiting.reply}
-                        onLater={waiting.later}
                         onClose={closePanel}
                     />
                 )}

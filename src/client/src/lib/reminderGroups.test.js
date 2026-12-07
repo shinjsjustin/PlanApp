@@ -79,10 +79,10 @@ describe('waitingCardsShown', () => {
         expect(hiddenCount).toBe(28);
     });
 
-    test('phone shows the 2 newest, newest first, and counts the rest hidden', () => {
+    test('phone shows the 3 newest, newest first, and counts the rest hidden', () => {
         const { shown, hiddenCount } = waitingCardsShown(cards, true, false);
-        expect(shown.map((x) => x.id)).toEqual([36, 35]);
-        expect(hiddenCount).toBe(34);
+        expect(shown.map((x) => x.id)).toEqual([36, 35, 34]);
+        expect(hiddenCount).toBe(33);
     });
 
     test('expanded shows every card in input order on desktop and phone', () => {
@@ -94,7 +94,7 @@ describe('waitingCardsShown', () => {
     });
 
     test('lists under the cap show everything with nothing hidden', () => {
-        const few = cards.slice(0, 2);
+        const few = cards.slice(0, 3);
         expect(waitingCardsShown(few, false, false)).toEqual({ shown: few, hiddenCount: 0 });
         expect(waitingCardsShown(few, true, false).hiddenCount).toBe(0);
         expect(waitingCardsShown([], false, false)).toEqual({ shown: [], hiddenCount: 0 });
