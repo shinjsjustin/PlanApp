@@ -6,7 +6,7 @@ const { test, expect } = require('@playwright/test');
 const { guardReadOnly, apiUrl } = require('./session');
 const { buildReminders, buildWaiting } = require('./fixtures/busyReminders');
 
-const RENDERS_DIR = path.join('.handoffs', 'renders', 'IDEA-0038', 'P3');
+const RENDERS_DIR = path.join('.handoffs', 'renders', 'IDEA-0038', 'P4');
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 const TOAST_GONE_MS = 5000;
@@ -106,7 +106,7 @@ test.describe('phone reminder cards, sheet and toast', () => {
         await sheet.getByRole('button', { name: '+ Tag', exact: true }).click();
         await expect(sheet.getByRole('button', { name: 'Create tag', exact: true })).toBeVisible();
         await expect(sheet.getByRole('button', { name: 'Work', exact: true })).toBeVisible();
-        await shot(page, 'sheet-tags-phone');
+        await shot(page, 'tags-phone');
 
         await sheet.getByRole('button', { name: 'Close', exact: true }).click();
         await expect(sheet).toHaveCount(0);
@@ -130,16 +130,31 @@ test.describe('phone reminder cards, sheet and toast', () => {
         await expect(toast).toHaveCount(0, { timeout: TOAST_GONE_MS });
     });
 
-    test('desktop card body opens the edit form, no sheet', async ({ page }, testInfo) => {
+    test('desktop cards, edit form, + Tag list and no toast', async ({ page }, testInfo) => {
         test.skip(testInfo.project.name !== 'desktop-1440', 'Desktop is shot on the desktop project');
 
         await openPage(page, DESKTOP);
-        await page.locator('.reminder-card').first().locator('.reminder-card-body').click();
+        await shot(page, 'cards-desktop');
+
+        const cards = page.locator('.reminder-card');
+        await cards.first().locator('.reminder-card-body').click();
         await expect(page.getByRole('dialog')).toBeVisible();
         await expect(page.locator('.item-panel')).toHaveCount(0);
+        await shot(page, 'sheet-desktop');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
+
+        await cards.first().getByRole('button', { name: '+ Tag', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Create tag', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Work', exact: true })).toBeVisible();
+        await shot(page, 'tags-desktop');
+        await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+        const posted = page.waitForRequest((request) => request.method() === 'POST' && /\/reminders\/\d+\/done$/.test(request.url()));
+        await cards.nth(1).getByRole('button', { name: 'Done', exact: true }).click();
+        await posted;
+        await settle(page);
         await expect(page.getByRole('status')).toHaveCount(0);
-        await shot(page, 'cards-desktop');
+        await shot(page, 'toast-desktop');
     });
 });
