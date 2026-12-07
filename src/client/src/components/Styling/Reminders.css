@@ -158,6 +158,18 @@
     font-weight: bold;
 }
 
+.reminders-page .reminder-card-button--done {
+    background: var(--color-success);
+    color: var(--text-white);
+    border: 2px solid var(--color-success);
+}
+
+.reminders-page .reminder-card-button--dismiss {
+    background: var(--bg-card);
+    color: var(--color-danger);
+    border: 2px solid var(--color-danger);
+}
+
 .reminders-lanes {
     display: grid;
     grid-template-columns: 1fr;
@@ -187,7 +199,7 @@
 
 .reminders-controls label {
     color: var(--text-glow);
-    font-size: var(--font-sm);
+    font-size: 16px;
 }
 
 .reminders-views,
@@ -253,8 +265,12 @@
 
 .push-status,
 .push-hint {
-    color: var(--text-secondary);
-    font-size: var(--font-sm);
+    color: var(--text-glow);
+    font-size: 16px;
+}
+
+.reminders-page .neon-button {
+    font-size: 16px;
 }
 
 .reminders-page .reminder-tags,

@@ -69,10 +69,10 @@ export default function ReminderCard({ reminder, now, actions, onEdit, allTags =
             {isPickingTag && <TagPicker tags={offeredTags} onPick={pickTag} onCancel={() => setIsPickingTag(false)} />}
             {status === 'open' ? (
                 <div className="reminder-card-actions">
-                    <button type="button" className="reminder-card-button" onClick={() => actions.done(id)}>Done</button>
+                    <button type="button" className="reminder-card-button reminder-card-button--done" onClick={() => actions.done(id)}>Done</button>
                     <button type="button" className="reminder-card-button" onClick={() => toggle('later')}>Later</button>
                     <button type="button" className="reminder-card-button" onClick={() => onEdit(reminder)}>Edit</button>
-                    <button type="button" className="reminder-card-button" onClick={() => toggle('dismiss')}>Dismiss</button>
+                    <button type="button" className="reminder-card-button reminder-card-button--dismiss" onClick={() => toggle('dismiss')}>Dismiss</button>
                 </div>
             ) : (
                 <div className="reminder-card-actions">
