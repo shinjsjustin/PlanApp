@@ -7,7 +7,7 @@ const MAX_TAG_NAME_LENGTH = 32;
 export default function TagPicker({ tags, onPick, onCancel }) {
     const [text, setText] = useState('');
     const typed = text.trim().toLowerCase();
-    const matches = typed === '' ? [] : tags.filter((tag) => tag.name.toLowerCase().includes(typed));
+    const matches = typed === '' ? tags : tags.filter((tag) => tag.name.toLowerCase().includes(typed));
     const newName = cleanTagName(text);
     const canCreate = newName !== null && findTag(tags, text) === null;
 
@@ -26,9 +26,7 @@ export default function TagPicker({ tags, onPick, onCancel }) {
             {matches.map((tag) => (
                 <button key={tag.id} type="button" className="reminder-tag-choice" onClick={() => onPick(tag.name)}>{tag.name}</button>
             ))}
-            {canCreate && (
-                <button type="button" className="reminder-tag-choice" onClick={() => onPick(newName)}>Create tag</button>
-            )}
+            <button type="button" className="reminder-tag-choice" disabled={!canCreate} onClick={() => onPick(newName)}>Create tag</button>
             <button type="button" className="reminder-tag-choice" onClick={onCancel}>Cancel</button>
         </div>
     );
