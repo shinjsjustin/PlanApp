@@ -87,7 +87,7 @@ test.describe('pinned bars and phone fields', () => {
         test.skip(testInfo.project.name !== 'iphone', 'The tab bar only shows on the phone');
 
         await openPinned(page, PHONE);
-        await page.getByRole('button', { name: `Show ${PINNED_CARDS - 2} more`, exact: true }).click();
+        await page.getByRole('button', { name: 'See all', exact: true }).click();
 
         await scrollTo(page, 0.5);
         await expectBarsPinned(page);
