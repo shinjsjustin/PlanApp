@@ -147,6 +147,11 @@ test.describe('phone reminder cards, sheet and toast', () => {
         await cards.first().getByRole('button', { name: '+ Tag', exact: true }).click();
         await expect(page.getByRole('button', { name: 'Create tag', exact: true })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Work', exact: true })).toBeVisible();
+        // The picker opens under the card, below the fold; bring all of it on screen.
+        await page.locator('.reminder-tag-picker').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await settle(page);
+        await expect(page.getByRole('button', { name: 'Create tag', exact: true })).toBeInViewport();
+        await expect(page.getByRole('button', { name: 'Work', exact: true })).toBeInViewport();
         await shot(page, 'tags-desktop');
         await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
