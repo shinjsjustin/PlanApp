@@ -203,6 +203,11 @@ describe('notes', () => {
         const { userId, projectId } = await setup();
         const first = await send('post', userId, url(projectId, 'notes'), { text: 'one' });
         await send('post', userId, url(projectId, 'notes'), { text: 'two' });
+        // Back-date both so the patch is strictly newest, whatever millisecond it lands in.
+        await getConn().execute(
+            'UPDATE project_notes SET updated_at = updated_at - INTERVAL 1 MINUTE WHERE project_id = ?',
+            [projectId],
+        );
 
         const patched = await send('patch', userId, url(projectId, `notes/${first.body.data.id}`), { text: 'uno\nx' }, 'bourne');
         const listed = await request(app).get(url(projectId, 'notes')).set(as(userId));
