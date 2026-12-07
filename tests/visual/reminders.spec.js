@@ -9,38 +9,48 @@ const openReminders = async (page) => {
     await guardReadOnly(page);
     await page.goto('/reminders');
     await page.getByRole('heading', { name: 'Reminders', level: 1 }).waitFor();
-    await page.locator('.reminder-row').first().waitFor();
+    await page.locator('.reminder-card').first().waitFor();
+};
+
+// The phone hides Place, views and Sort behind Filters.
+const showFilters = async (page) => {
+    const filters = page.getByRole('button', { name: 'Filters', exact: true });
+    if (await filters.isVisible()) await filters.click();
 };
 
 test.describe('reminders page', () => {
     test('reminders Place and Sort labels match the heading colour', async ({ page }) => {
         await openReminders(page);
+        await showFilters(page);
         const heading = await colourOf(page.locator('h1'));
         for (const name of ['Place', 'Sort']) {
             expect(await colourOf(page.locator('.reminders-controls label').filter({ hasText: new RegExp(`^${name}`) }))).toBe(heading);
         }
     });
 
-    test('reminders open panel has no Delete button', async ({ page }) => {
+    test('reminders open card has no Delete button', async ({ page }) => {
         await openReminders(page);
-        await page.locator('.reminder-row-button').first().click();
-        const panel = page.getByRole('complementary');
-        await expect(panel.getByRole('button', { name: 'Edit' })).toBeVisible();
-        await expect(panel.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+        const card = page.locator('.reminder-card').first();
+        await expect(card.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+        await expect(card.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0);
     });
 
     test('reminders edit form offers Delete', async ({ page }) => {
         await openReminders(page);
-        await page.locator('.reminder-row-button').first().click();
-        await page.getByRole('complementary').getByRole('button', { name: 'Edit' }).click();
+        await page.addStyleTag({ content: '.tab-bar, .tray-bar { display: none !important; }' });
+        await page.locator('.reminder-card').first().getByRole('button', { name: 'Edit', exact: true }).click();
         await expect(page.getByRole('dialog').getByRole('button', { name: 'Delete' })).toBeVisible();
     });
 
-    test('reminders are grouped under date headings', async ({ page }) => {
+    test('reminders are split into due lanes', async ({ page }, testInfo) => {
         await openReminders(page);
-        // Today turns Overdue after 3pm, so it has no heading of its own to rely on.
-        for (const name of ['Overdue', 'Upcoming', 'No date']) {
-            await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
+        // Today turns Overdue after 3pm, so it may be empty; every lane still shows.
+        for (const name of ['Overdue', 'Today', 'Upcoming', 'No date']) {
+            if (testInfo.project.name === 'iphone') {
+                await expect(page.getByRole('button', { name: new RegExp(`^${name} \\(\\d+\\)$`) })).toBeVisible();
+            } else {
+                await expect(page.getByRole('heading', { name: new RegExp(`^${name} \\(\\d+\\)$`), level: 2 })).toBeVisible();
+            }
         }
     });
 });

@@ -223,6 +223,8 @@ const seedLocal = async () => {
         await send('post', 'reminders', { title: `Yesterday: ${LONG_REMINDER_TITLE}`, dueDate: localDayOffset(-1) });
         await send('post', 'reminders', { title: `Tomorrow: ${LONG_REMINDER_TITLE}`, dueDate: localDayOffset(1) });
         await send('post', 'reminders', { title: `No place: ${LONG_REMINDER_TITLE}` });
+        const finished = await send('post', 'reminders', { title: 'Send the signed rotor invoice', placeId: headOffice.id });
+        await send('post', `reminders/${finished.id}/done`, {});
         await send('post', 'people', {
             name: 'Ada Lovelace',
             company: 'Analytical Engines Ltd',
