@@ -170,3 +170,12 @@ button:focus-visible {
   box-shadow: none;
   cursor: default;
 }
+
+/* iOS zooms the page on focus when a field is under 16px; match useIsNarrow. */
+@media (max-width: 699px) {
+  input,
+  select,
+  textarea {
+    font-size: var(--font-md);
+  }
+}
