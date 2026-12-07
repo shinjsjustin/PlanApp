@@ -130,6 +130,9 @@
 -- A database created before waiting is missing six tables. Apply in place rather
 -- than re-running this file (db/migration/2026-11-30_add_waiting.sql).
 --
+-- A database created before reminder tags is missing two tables. Apply in place
+-- rather than re-running this file (db/migration/2026-12-07_add_reminder_tags.sql).
+--
 -- Apply with:
 --   mysql -u <user> -p <database> < src/db/schema.sql
 
@@ -170,6 +173,8 @@ DROP TABLE IF EXISTS `sequence_edges`;
 DROP TABLE IF EXISTS `push_subscriptions`;
 DROP TABLE IF EXISTS `push_sends`;
 DROP TABLE IF EXISTS `device_tokens`;
+DROP TABLE IF EXISTS `reminder_tag_links`;
+DROP TABLE IF EXISTS `reminder_tags`;
 DROP TABLE IF EXISTS `reminders`;
 DROP TABLE IF EXISTS `reminder_subcategories`;
 DROP TABLE IF EXISTS `todos`;
@@ -397,6 +402,28 @@ CREATE TABLE `reminders` (
     FOREIGN KEY (`todo_id`) REFERENCES `todos` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_reminders_repeated_from`
     FOREIGN KEY (`repeated_from_id`) REFERENCES `reminders` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE `reminder_tags` (
+  `id`         int unsigned NOT NULL AUTO_INCREMENT,
+  `owner_id`   int unsigned NOT NULL,
+  `name`       varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_reminder_tags_owner_name` (`owner_id`, `name`),
+  CONSTRAINT `fk_reminder_tags_owner`
+    FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE `reminder_tag_links` (
+  `reminder_id` int unsigned NOT NULL,
+  `tag_id`      int unsigned NOT NULL,
+  PRIMARY KEY (`reminder_id`, `tag_id`),
+  KEY `idx_reminder_tag_links_tag` (`tag_id`),
+  CONSTRAINT `fk_reminder_tag_links_reminder`
+    FOREIGN KEY (`reminder_id`) REFERENCES `reminders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_reminder_tag_links_tag`
+    FOREIGN KEY (`tag_id`) REFERENCES `reminder_tags` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- -- chores ----------------------------------------------------------------
