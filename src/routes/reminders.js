@@ -7,6 +7,7 @@ const asyncRoute = require('../lib/asyncRoute');
 const assertOwnership = require('../middleware/assertOwnership');
 const remindersRepo = require('../db/repositories/remindersRepo');
 const subcategoriesRepo = require('../db/repositories/reminderSubcategoriesRepo');
+const tagsRepo = require('../db/repositories/reminderTagsRepo');
 const { badRequest, conflict, notFound } = require('../lib/httpError');
 const { isDateKey, timeZoneOf } = require('../lib/localDate');
 const { nextDueDate, shiftAlert } = require('../lib/reminderSchedule');
@@ -23,6 +24,7 @@ const { withTransaction } = require('../db/unitOfWork');
 const router = express.Router();
 
 const MAX_TITLE = 500;
+const MAX_TAG_NAME = 32;
 const MIN_EVERY_N_DAYS = 1;
 const MAX_EVERY_N_DAYS = 365;
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -269,7 +271,7 @@ const createNext = async (conn, closed) => {
         ? shiftAlert(new Date(closed.alert_at), dueDate, nextDate, closed.time_zone)
         : null;
 
-    return remindersRepo.create(conn, {
+    const next = await remindersRepo.create(conn, {
         ownerId: closed.owner_id,
         title: closed.title,
         placeId: closed.place_id,
@@ -288,6 +290,9 @@ const createNext = async (conn, closed) => {
         repeatWeekdays: repeat.weekdays,
         repeatedFromId: closed.id,
     });
+    await tagsRepo.copyLinks(conn, closed.id, next.id);
+
+    return remindersRepo.findById(conn, next.id);
 };
 
 const closeRoute = (status) =>
@@ -342,6 +347,54 @@ router.post(
             await loadInStatus(conn, id, req.user.id, ['done', 'dismissed']);
 
             return remindersRepo.update(conn, id, { status: 'open', closedAt: null });
+        });
+
+        res.sendData(toReminder(reminder));
+    })
+);
+
+const tagSchema = z.object({
+    name: z
+        .string({ error: 'name is required' })
+        .trim()
+        .min(1, 'name is required')
+        .max(MAX_TAG_NAME, `name must be at most ${MAX_TAG_NAME} characters`),
+});
+
+// POST /api/reminders/:id/tags
+router.post(
+    '/:id/tags',
+    asyncRoute(async (req, res) => {
+        const id = parseId(req.params.id);
+        const { name } = tagSchema.parse(req.body ?? {});
+
+        const { reminder, isLinkedNow } = await withTransaction(async (conn) => {
+            await assertOwnership(conn, 'reminder', id, req.user.id);
+
+            const tag = await tagsRepo.findOrCreate(conn, req.user.id, name);
+            const linked = await tagsRepo.link(conn, id, tag.id);
+
+            return { reminder: await remindersRepo.findById(conn, id), isLinkedNow: linked };
+        });
+
+        res.sendData(toReminder(reminder), isLinkedNow ? 201 : 200);
+    })
+);
+
+// DELETE /api/reminders/:id/tags/:tagId
+router.delete(
+    '/:id/tags/:tagId',
+    asyncRoute(async (req, res) => {
+        const id = parseId(req.params.id);
+        const tagId = parseId(req.params.tagId);
+
+        const reminder = await withTransaction(async (conn) => {
+            await assertOwnership(conn, 'reminder', id, req.user.id);
+
+            if (!(await tagsRepo.unlink(conn, id, tagId))) throw notFound('Tag');
+            await tagsRepo.removeOrphans(conn, req.user.id);
+
+            return remindersRepo.findById(conn, id);
         });
 
         res.sendData(toReminder(reminder));

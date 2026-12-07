@@ -27,6 +27,7 @@ Send `X-Time-Zone: <IANA zone>` (for example `America/Los_Angeles`) on every req
   "snoozedUntil": null,
   "closedAt": null,
   "repeat": { "rule": "weekly", "every": null, "weekdays": ["mon", "thu"] },
+  "tags": [{ "id": 5, "name": "Errands" }],
   "createdAt": "2026-10-22T18:00:00.000Z",
   "updatedAt": "2026-10-22T18:00:00.000Z",
   "overdue": false
@@ -36,6 +37,8 @@ Send `X-Time-Zone: <IANA zone>` (for example `America/Los_Angeles`) on every req
 `place`, `subcategory`, `person`, `project` and `todo` are `{ id, label }` or `null` when unlinked. `label` is the place, subcategory or person name, the project title, or the to-do text. Links are cleared to `null` (the reminder is kept) when the thing they point at is deleted. A place's `address` can be `null`, so do not assume one exists.
 
 `dueDate`, `dueTime` and `alertAt` are `null` when unset. `snoozedUntil` and `closedAt` are `null` until set. `repeat.every` is `null` unless the rule is `every_n_days`; `repeat.weekdays` is `[]` unless the rule is `weekly`.
+
+`tags` is always present, sorted by name, and `[]` when the reminder has none. Tags are changed only through the tag endpoints below, not by POST or PATCH.
 
 ### Fields and limits
 
@@ -153,6 +156,16 @@ Body: `{ "until": "2026-10-23T15:00:00Z" }`, ISO 8601 with an offset, and it mus
 
 No body. The reminder must be `done` or `dismissed`. Sets `status` back to `open` and clears `closedAt`. Answers the updated reminder. A next reminder already created by `done` is not removed.
 
+## POST /api/reminders/:id/tags
+
+Body: `{ "name": "Errands" }`. The name is trimmed and must be 1 to 32 characters. Tag names are unique per user ignoring case, so an existing tag is reused whatever its case. Answers the reminder with its `tags`: 201 when the tag was added now, 200 when the reminder already had it.
+
+## DELETE /api/reminders/:id/tags/:tagId
+
+No body. Removes the tag from the reminder, and deletes the tag itself when no reminder uses it any more. Answers 200 with the reminder. Answers 404 when the reminder does not have that tag.
+
+When a repeating reminder is marked done, the next reminder gets the same tags.
+
 ## The subcategory object
 
 ```json
@@ -186,10 +199,10 @@ Answers `{ "id": 7 }`.
 
 | Status | When |
 | ------ | ---- |
-| 400 | a field is missing, the wrong type or over its limit; a bad `status`, `sort`, `trigger`, `priority`, `repeat` or date; `from` after `to`; a PATCH with no fields; a bad `:id`; `dueTime` or a repeat with no `dueDate`; a `weekly` repeat with no `weekdays`; `every_n_days` with `every` outside 1 to 365; `subcategoryId` with no place or on a different place; `until` not in the future |
+| 400 | a field is missing, the wrong type or over its limit; a bad `status`, `sort`, `trigger`, `priority`, `repeat` or date; `from` after `to`; a PATCH with no fields; a bad `:id` or `:tagId`; a tag `name` that is blank or over 32 characters after trimming; `dueTime` or a repeat with no `dueDate`; a `weekly` repeat with no `weekdays`; `every_n_days` with `every` outside 1 to 365; `subcategoryId` with no place or on a different place; `until` not in the future |
 | 401 | no or invalid token |
 | 403 | the reminder, subcategory or a linked place, person, project or to-do belongs to another user |
-| 404 | no such reminder or subcategory |
+| 404 | no such reminder or subcategory; removing a tag the reminder does not have |
 | 409 | done, dismiss or snooze on a reminder that is not open; reopen on one that is open; a subcategory name that the place already has |
 
 ## Setting up reminders: scripts/setupReminders.js
