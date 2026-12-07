@@ -14,9 +14,24 @@ export function tagsInUse(reminders) {
     return [...counts.values()].sort(byNameIgnoringCase);
 }
 
+// A string, so it can never equal a numeric tag id.
+export const NO_TAG = 'no-tag';
+
+const hasNoTags = (reminder) => (reminder.tags || []).length === 0;
+
 export function filterByTag(reminders, tagId) {
     if (tagId === null) return reminders;
+    if (tagId === NO_TAG) return reminders.filter(hasNoTags);
     return reminders.filter((reminder) => (reminder.tags || []).some((tag) => tag.id === tagId));
+}
+
+export function tagBarItems(reminders) {
+    const untagged = reminders.filter(hasNoTags).length;
+    return [
+        { key: null, label: 'All', count: reminders.length },
+        ...tagsInUse(reminders).map((tag) => ({ key: tag.id, label: tag.name, count: tag.count })),
+        ...(untagged > 0 ? [{ key: NO_TAG, label: 'No tag', count: untagged }] : []),
+    ];
 }
 
 export function cleanTagName(text) {

@@ -24,3 +24,15 @@ export const firstLane = (lanes) => (lanes.find((lane) => lane.label === 'Overdu
 export const newestCards = (cards, n) => [...cards]
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
     .slice(0, n);
+
+export const WAITING_DESKTOP_CAP = 8;
+export const WAITING_PHONE_CAP = 2;
+
+/** The Waiting cards to render: all when expanded, else the first 8 (desktop) or 2 newest (phone). */
+export const waitingCardsShown = (cards, isNarrow, isExpanded) => {
+    if (isExpanded) return { shown: cards, hiddenCount: 0 };
+    const shown = isNarrow
+        ? newestCards(cards, WAITING_PHONE_CAP)
+        : cards.slice(0, WAITING_DESKTOP_CAP);
+    return { shown, hiddenCount: cards.length - shown.length };
+};

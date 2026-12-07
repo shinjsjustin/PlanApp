@@ -1,4 +1,4 @@
-import { groupByDue, lanesByDue, firstLane, newestCards } from './reminderGroups';
+import { groupByDue, lanesByDue, firstLane, newestCards, waitingCardsShown } from './reminderGroups';
 
 const r = (id, dueDate, overdue = false) => ({ id, dueDate, overdue });
 const TODAY = '2026-05-10';
@@ -63,5 +63,44 @@ describe('newestCards', () => {
 
     test('returns all cards when n exceeds the count', () => {
         expect(newestCards([c(1, '2026-05-01'), c(2, '2026-05-02')], 5).map((x) => x.id)).toEqual([2, 1]);
+    });
+});
+
+describe('waitingCardsShown', () => {
+    // 36 cards; id n is created on day n, so a higher id is newer.
+    const cards = Array.from({ length: 36 }, (_, i) => ({
+        id: i + 1,
+        createdAt: `2026-05-${String(i + 1).padStart(2, '0')}`,
+    }));
+
+    test('desktop shows the first 8 in input order and counts the rest hidden', () => {
+        const { shown, hiddenCount } = waitingCardsShown(cards, false, false);
+        expect(shown.map((x) => x.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+        expect(hiddenCount).toBe(28);
+    });
+
+    test('phone shows the 2 newest, newest first, and counts the rest hidden', () => {
+        const { shown, hiddenCount } = waitingCardsShown(cards, true, false);
+        expect(shown.map((x) => x.id)).toEqual([36, 35]);
+        expect(hiddenCount).toBe(34);
+    });
+
+    test('expanded shows every card in input order on desktop and phone', () => {
+        [false, true].forEach((isNarrow) => {
+            const { shown, hiddenCount } = waitingCardsShown(cards, isNarrow, true);
+            expect(shown.map((x) => x.id)).toEqual(cards.map((x) => x.id));
+            expect(hiddenCount).toBe(0);
+        });
+    });
+
+    test('lists under the cap show everything with nothing hidden', () => {
+        const few = cards.slice(0, 2);
+        expect(waitingCardsShown(few, false, false)).toEqual({ shown: few, hiddenCount: 0 });
+        expect(waitingCardsShown(few, true, false).hiddenCount).toBe(0);
+        expect(waitingCardsShown([], false, false)).toEqual({ shown: [], hiddenCount: 0 });
+    });
+
+    test('exactly 8 cards on desktop hides nothing', () => {
+        expect(waitingCardsShown(cards.slice(0, 8), false, false).hiddenCount).toBe(0);
     });
 });

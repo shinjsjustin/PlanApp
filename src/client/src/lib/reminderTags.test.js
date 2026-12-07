@@ -1,4 +1,4 @@
-import { tagsInUse, filterByTag, cleanTagName, findTag } from './reminderTags';
+import { tagsInUse, filterByTag, cleanTagName, findTag, tagBarItems, NO_TAG } from './reminderTags';
 
 const work = { id: 1, name: 'Work' };
 const home = { id: 2, name: 'home' };
@@ -65,5 +65,41 @@ describe('findTag', () => {
     it('returns null when nothing matches or text is blank', () => {
         expect(findTag([home, work], 'other')).toBeNull();
         expect(findTag([home, work], '  ')).toBeNull();
+    });
+});
+
+describe('filterByTag with NO_TAG', () => {
+    it('keeps only reminders with no tags, in input order', () => {
+        const list = [...reminders, { id: 14, tags: [] }];
+        expect(filterByTag(list, NO_TAG).map((r) => r.id)).toEqual([12, 14]);
+    });
+
+    it('cannot equal a numeric tag id', () => {
+        expect(typeof NO_TAG).not.toBe('number');
+    });
+});
+
+describe('tagBarItems', () => {
+    it('gives All, each tag with its count sorted by name, then No tag when some reminder has none', () => {
+        expect(tagBarItems(reminders)).toEqual([
+            { key: null, label: 'All', count: 4 },
+            { key: 2, label: 'home', count: 1 },
+            { key: 1, label: 'Work', count: 2 },
+            { key: 3, label: 'Zed', count: 1 },
+            { key: NO_TAG, label: 'No tag', count: 1 },
+        ]);
+    });
+
+    it('omits No tag when every reminder has a tag', () => {
+        const tagged = [{ id: 1, tags: [work] }, { id: 2, tags: [work, home] }];
+        expect(tagBarItems(tagged).map((i) => i.key)).toEqual([null, 2, 1]);
+    });
+
+    it('gives only All and No tag when nothing is tagged, and All 0 for no reminders', () => {
+        expect(tagBarItems([{ id: 1 }, { id: 2, tags: [] }])).toEqual([
+            { key: null, label: 'All', count: 2 },
+            { key: NO_TAG, label: 'No tag', count: 2 },
+        ]);
+        expect(tagBarItems([])).toEqual([{ key: null, label: 'All', count: 0 }]);
     });
 });
