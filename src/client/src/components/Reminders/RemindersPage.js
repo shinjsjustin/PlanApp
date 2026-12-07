@@ -5,6 +5,7 @@ import useWaiting from '../../hooks/useWaiting';
 import useIsNarrow from '../../hooks/useIsNarrow';
 import usePlaces from '../../hooks/usePlaces';
 import { firstLane, lanesByDue, newestCards } from '../../lib/reminderGroups';
+import { filterByTag, tagsInUse } from '../../lib/reminderTags';
 import { todayKey } from '../../lib/dates';
 import FormDialog, { confirmDiscard } from '../AddressBook/FormDialog';
 import CardPanel from './CardPanel';
@@ -69,6 +70,7 @@ const RemindersPage = () => {
     const [areFiltersShown, setAreFiltersShown] = useState(false);
     const [laneChoice, setLaneChoice] = useState(null);
     const [areAllCardsShown, setAreAllCardsShown] = useState(false);
+    const [chosenTagId, setChosenTagId] = useState(null);
 
     const closeDialog = () => {
         setDialog(null);
@@ -141,13 +143,17 @@ const RemindersPage = () => {
         <ul className="reminder-list">
             {items.map((reminder) => (
                 <li key={reminder.id}>
-                    <ReminderCard reminder={reminder} now={now} actions={reminders} onEdit={editReminder} />
+                    <ReminderCard reminder={reminder} now={now} actions={reminders} onEdit={editReminder} allTags={allTags} />
                 </li>
             ))}
         </ul>
     );
 
-    const lanes = lanesByDue(reminders.reminders, todayKey());
+    const allTags = tagsInUse(reminders.reminders);
+    // A tag that no longer appears in the list can't filter anything.
+    const chosenTag = allTags.find((tag) => tag.id === chosenTagId) || null;
+    const filtered = filterByTag(reminders.reminders, chosenTag ? chosenTag.id : null);
+    const lanes = lanesByDue(filtered, todayKey());
     const activeLane = laneChoice || firstLane(lanes);
     const shownLanes = isNarrow ? lanes.filter((lane) => lane.label === activeLane) : lanes;
     const hiddenCardCount = isNarrow && !areAllCardsShown ? Math.max(waiting.cards.length - NARROW_WAITING_CARDS, 0) : 0;
@@ -157,6 +163,22 @@ const RemindersPage = () => {
     const hasWaiting = isOpenView && (waiting.gates.length > 0 || waiting.cards.length > 0);
 
     const hasTray = waiting.tray.lines.length > 0 || Boolean(waiting.tray.lastBatch);
+
+    const tagsBar = isOpenView && allTags.length > 0 && (
+        <div className="reminders-tags-bar" role="group" aria-label="Tags">
+            {allTags.map((tag) => (
+                <button
+                    key={tag.id}
+                    type="button"
+                    className="neon-button"
+                    aria-pressed={tag.id === chosenTag?.id}
+                    onClick={() => setChosenTagId(tag.id === chosenTag?.id ? null : tag.id)}
+                >
+                    {tag.name}
+                </button>
+            ))}
+        </div>
+    );
 
     const dialogError = saveFailed ? reminders.error : null;
 
@@ -181,6 +203,7 @@ const RemindersPage = () => {
                         Filters
                     </button>
                 )}
+                {isNarrow && tagsBar}
                 {areControlsShown && (
                     <div className="reminders-controls">
                         <label>
@@ -216,6 +239,7 @@ const RemindersPage = () => {
                         </label>
                     </div>
                 )}
+                {!isNarrow && tagsBar}
 
                 {isSinglePlace && <SubcategoryManager placeId={placeId} onChanged={reminders.reload} />}
 
@@ -252,6 +276,12 @@ const RemindersPage = () => {
                 {reminders.status === 'loading' && <p>Loading reminders...</p>}
                 {reminders.status === 'ready' && isOpenView && (
                     <>
+                        {chosenTag && (
+                            <p className="reminders-filter-note">
+                                {`Showing ${filtered.length} of ${reminders.reminders.length} tagged ${chosenTag.name}`}
+                                <button type="button" className="neon-button" onClick={() => setChosenTagId(null)}>Clear filter</button>
+                            </p>
+                        )}
                         {isNarrow && (
                             <div className="reminders-lane-switch">
                                 {lanes.map((lane) => (

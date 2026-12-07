@@ -448,6 +448,123 @@ describe('RemindersPage', () => {
         });
     });
 
+    describe('tags bar', () => {
+        const HOME_TAG = { id: 10, name: 'Home' };
+        const WORK_TAG = { id: 11, name: 'Work' };
+        const tagged = (id, title, tags, dueDate = null) => ({ ...reminder(id, title), tags, dueDate });
+        const bar = () => screen.getByRole('group', { name: 'Tags' });
+        const stubNarrow = () => {
+            window.matchMedia = jest.fn().mockReturnValue({
+                matches: true, addEventListener: jest.fn(), removeEventListener: jest.fn(),
+            });
+        };
+
+        beforeEach(() => {
+            hook.addTag = jest.fn().mockResolvedValue(true);
+            hook.removeTag = jest.fn().mockResolvedValue(true);
+            hook.reminders = [
+                tagged(1, 'Mow lawn', [HOME_TAG], '2000-01-01'),
+                tagged(2, 'Send invoice', [WORK_TAG], '2999-01-01'),
+                tagged(3, 'Fix sink', [HOME_TAG, WORK_TAG]),
+                tagged(4, 'Plain', []),
+            ];
+        });
+
+        afterEach(() => {
+            delete window.matchMedia;
+        });
+
+        test('lists each tag in use as an unpressed button', () => {
+            render(<RemindersPage />);
+            const buttons = within(bar()).getAllByRole('button');
+            expect(buttons.map((b) => b.textContent)).toEqual(['Home', 'Work']);
+            buttons.forEach((b) => expect(b).toHaveAttribute('aria-pressed', 'false'));
+        });
+
+        test('shows no bar when no reminder has tags', () => {
+            hook.reminders = [tagged(4, 'Plain', [])];
+            render(<RemindersPage />);
+            expect(screen.queryByRole('group', { name: 'Tags' })).not.toBeInTheDocument();
+        });
+
+        test('shows no bar in Snoozed and History', async () => {
+            render(<RemindersPage />);
+            await userEvent.click(screen.getByRole('button', { name: 'Snoozed' }));
+            expect(screen.queryByRole('group', { name: 'Tags' })).not.toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', { name: 'History' }));
+            expect(screen.queryByRole('group', { name: 'Tags' })).not.toBeInTheDocument();
+            expect(document.querySelectorAll('article.reminder-card')).toHaveLength(4);
+        });
+
+        test('tapping a tag filters lanes and counts and says Showing N of M', async () => {
+            render(<RemindersPage />);
+            await userEvent.click(within(bar()).getByRole('button', { name: 'Home' }));
+            expect(within(bar()).getByRole('button', { name: 'Home' })).toHaveAttribute('aria-pressed', 'true');
+            const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+            expect(headings).toEqual(['Overdue (1)', 'Today (0)', 'Upcoming (0)', 'No date (1)']);
+            expect(screen.getByText('Mow lawn')).toBeInTheDocument();
+            expect(screen.getByText('Fix sink')).toBeInTheDocument();
+            expect(screen.queryByText('Send invoice')).not.toBeInTheDocument();
+            expect(screen.queryByText('Plain')).not.toBeInTheDocument();
+            expect(screen.getAllByText('Nothing here')).toHaveLength(2);
+            expect(screen.getByText('Showing 2 of 4 tagged Home')).toBeInTheDocument();
+        });
+
+        test('Clear filter shows every reminder again', async () => {
+            render(<RemindersPage />);
+            await userEvent.click(within(bar()).getByRole('button', { name: 'Work' }));
+            await userEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
+            expect(screen.getByText('Plain')).toBeInTheDocument();
+            expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Clear filter' })).not.toBeInTheDocument();
+        });
+
+        test('tapping the pressed tag again clears the filter', async () => {
+            render(<RemindersPage />);
+            await userEvent.click(within(bar()).getByRole('button', { name: 'Work' }));
+            await userEvent.click(within(bar()).getByRole('button', { name: 'Work' }));
+            expect(screen.getByText('Plain')).toBeInTheDocument();
+            expect(within(bar()).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-pressed', 'false');
+        });
+
+        test('a chosen tag that drops out of the list clears the filter', async () => {
+            const { rerender } = render(<RemindersPage />);
+            await userEvent.click(within(bar()).getByRole('button', { name: 'Work' }));
+            hook.reminders = [tagged(1, 'Mow lawn', [HOME_TAG]), tagged(4, 'Plain', [])];
+            rerender(<RemindersPage />);
+            expect(screen.getByText('Plain')).toBeInTheDocument();
+            expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+        });
+
+        test('cards offer the tags in use in their + Tag picker', async () => {
+            render(<RemindersPage />);
+            const card = screen.getByText('Plain').closest('article');
+            await userEvent.click(within(card).getByRole('button', { name: '+ Tag' }));
+            await userEvent.type(within(card).getByLabelText('Tag name'), 'wo');
+            await userEvent.click(within(card).getByRole('button', { name: 'Work' }));
+            expect(hook.addTag).toHaveBeenCalledWith(4, 'Work');
+        });
+
+        describe('under 700px', () => {
+            beforeEach(stubNarrow);
+
+            test('the bar shows under the Filters button without opening Filters', () => {
+                render(<RemindersPage />);
+                expect(screen.queryByLabelText('Place')).not.toBeInTheDocument();
+                const filters = screen.getByRole('button', { name: 'Filters' });
+                expect(filters.nextElementSibling).toBe(bar());
+            });
+
+            test('the lane switch counts follow the filter', async () => {
+                render(<RemindersPage />);
+                await userEvent.click(within(bar()).getByRole('button', { name: 'Work' }));
+                expect(screen.getByRole('button', { name: 'Upcoming (1)' })).toBeInTheDocument();
+                expect(screen.getByRole('button', { name: 'Overdue (0)' })).toBeInTheDocument();
+                expect(screen.getByRole('button', { name: 'No date (1)' })).toBeInTheDocument();
+            });
+        });
+    });
+
     describe('item panel', () => {
         const card = { id: 'c1', title: 'Pick venue', body: 'Choose one', area: 'Events', link: 'https://x.test/a', weight: 'week', createdAt: '2000-01-01T00:00:00.000Z' };
         const openCard = async () => {
