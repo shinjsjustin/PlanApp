@@ -78,6 +78,31 @@
     color: var(--combo-empty);
 }
 
+.reminders-band {
+    display: block;
+}
+
+@media (min-width: 700px) {
+    .reminders-band {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        align-items: start;
+        gap: var(--space-md);
+    }
+
+    .reminders-band-cell:only-child {
+        grid-column: 1 / -1;
+    }
+}
+
+.reminders-page .waiting-row {
+    font-size: 17px;
+}
+
+.reminders-page .waiting-title {
+    font-size: 20px;
+}
+
 .reminders-layout {
     display: flex;
     align-items: flex-start;

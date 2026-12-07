@@ -72,6 +72,59 @@
 .reminders-page {
     padding: var(--space-md);
     color: var(--text-primary);
+    font-size: 17px;
+}
+
+.reminders-page .reminder-card {
+    padding: var(--space-md);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    overflow-wrap: anywhere;
+}
+
+.reminders-page .reminder-card-title {
+    font-size: 20px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.reminders-page .reminder-card-details {
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.reminders-page .reminder-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-top: var(--space-sm);
+}
+
+.reminders-page .reminder-card-button {
+    min-height: 46px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.reminders-lanes {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: var(--space-md);
+}
+
+@media (min-width: 700px) {
+    .reminders-lanes {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1200px) {
+    .reminders-lanes {
+        grid-template-columns: repeat(4, 1fr);
+    }
 }
 
 .reminders-controls {

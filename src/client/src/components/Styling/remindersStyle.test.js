@@ -51,3 +51,50 @@ it('styles the reminder group heading with a glow colour, medium font and spacin
     expect(body).toMatch(/font-size:\s*var\(--font-md\)/);
     expect(body).toMatch(/margin:\s*var\(--space-md\) 0 var\(--space-sm\)/);
 });
+
+const waitingCss = fs.readFileSync(path.join(__dirname, 'Waiting.css'), 'utf8');
+
+const mediaRule = (source, query, selector) => {
+    const escapedQuery = query.replace(/[().]/g, '\\$&');
+    const block = source.match(new RegExp(`@media\\s*${escapedQuery}\\s*\\{((?:[^{}]*\\{[^}]*\\})*)\\s*\\}`));
+    if (!block) return '';
+    const escaped = selector.replace(/[.]/g, '\\$&');
+    const match = block[1].match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`));
+    return match ? match[1] : '';
+};
+
+it('lays the lanes out as one column, two from 700px and four from 1200px', () => {
+    expect(rule('.reminders-lanes')).toMatch(/grid-template-columns:\s*1fr\s*;/);
+    expect(rule('.reminders-lanes')).toMatch(/align-items:\s*start/);
+    expect(mediaRule(css, '(min-width: 700px)', '.reminders-lanes')).toMatch(/repeat\(2,\s*1fr\)/);
+    expect(mediaRule(css, '(min-width: 1200px)', '.reminders-lanes')).toMatch(/repeat\(4,\s*1fr\)/);
+});
+
+it('sets the page base text to 17px', () => {
+    expect(rule('.reminders-page')).toMatch(/font-size:\s*17px/);
+});
+
+it('paints cards white with dark text, 20px bold titles and wrapping text', () => {
+    expect(rule('.reminders-page .reminder-card')).toMatch(/background:\s*var\(--bg-card\)/);
+    expect(rule('.reminders-page .reminder-card')).toMatch(/color:\s*var\(--text-primary\)/);
+    expect(rule('.reminders-page .reminder-card')).toMatch(/overflow-wrap:\s*anywhere/);
+    const title = rule('.reminders-page .reminder-card-title');
+    expect(title).toMatch(/font-size:\s*20px/);
+    expect(title).toMatch(/font-weight:\s*bold/);
+});
+
+it('makes card buttons 16px bold and at least 46px tall', () => {
+    const body = rule('.reminders-page .reminder-card-button');
+    expect(body).toMatch(/font-size:\s*16px/);
+    expect(body).toMatch(/font-weight:\s*bold/);
+    expect(body).toMatch(/min-height:\s*46px/);
+});
+
+it('puts the band cells side by side from 700px, top aligned, a lone cell spanning the row', () => {
+    expect(waitingCss.match(/\.reminders-band\s*\{([^}]*)\}/)[1]).not.toMatch(/grid-template-columns:\s*repeat/);
+    const band = mediaRule(waitingCss, '(min-width: 700px)', '.reminders-band');
+    expect(band).toMatch(/display:\s*grid/);
+    expect(band).toMatch(/grid-template-columns:\s*repeat\(2,\s*1fr\)/);
+    expect(band).toMatch(/align-items:\s*start/);
+    expect(mediaRule(waitingCss, '(min-width: 700px)', '.reminders-band-cell:only-child')).toMatch(/grid-column:\s*1\s*\/\s*-1/);
+});
