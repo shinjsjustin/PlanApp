@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 
 import useReminders from '../../hooks/useReminders';
 import useWaiting from '../../hooks/useWaiting';
+import useIsNarrow from '../../hooks/useIsNarrow';
 import usePlaces from '../../hooks/usePlaces';
-import { groupByDue } from '../../lib/reminderGroups';
+import { firstLane, lanesByDue, newestCards } from '../../lib/reminderGroups';
 import { todayKey } from '../../lib/dates';
 import FormDialog, { confirmDiscard } from '../AddressBook/FormDialog';
 import CardPanel from './CardPanel';
@@ -11,8 +12,7 @@ import GatePanel from './GatePanel';
 import GateRow from './GateRow';
 import PushButton from './PushButton';
 import ReminderForm from './ReminderForm';
-import ReminderPanel from './ReminderPanel';
-import ReminderRow from './ReminderRow';
+import ReminderCard from './ReminderCard';
 import SubcategoryManager from './SubcategoryManager';
 import TrayBar from './TrayBar';
 import WaitingCardRow from './WaitingCardRow';
@@ -33,6 +33,7 @@ const SORTS = [
     { value: 'subcategory', label: 'Subcategory' },
     { value: 'created', label: 'Created' },
 ];
+const NARROW_WAITING_CARDS = 2;
 const DELETE_MESSAGE = 'Delete this reminder?';
 
 const OPEN_PARAM = 'open';
@@ -64,6 +65,10 @@ const RemindersPage = () => {
     const places = usePlaces();
     const reminders = useReminders({ placeId, status: view, sort });
     const waiting = useWaiting();
+    const isNarrow = useIsNarrow();
+    const [areFiltersShown, setAreFiltersShown] = useState(false);
+    const [laneChoice, setLaneChoice] = useState(null);
+    const [areAllCardsShown, setAreAllCardsShown] = useState(false);
 
     const closeDialog = () => {
         setDialog(null);
@@ -116,7 +121,6 @@ const RemindersPage = () => {
     };
 
     const isOpenView = view === 'open';
-    const isGrouped = isOpenView && sort === 'due';
     const now = new Date();
 
     const openItem = (kind) => (item) => setOpened({ kind, id: item.id });
@@ -127,21 +131,28 @@ const RemindersPage = () => {
     const closePanel = useCallback(() => setOpened(null), []);
 
     const editReminder = (target) => {
-        closePanel();
         openDialog({ kind: 'form', reminder: target });
     };
 
-    const openedReminder = opened?.kind === 'reminder' ? reminders.reminders.find((r) => r.id === opened.id) : null;
     const openedGate = opened?.kind === 'gate' ? waiting.gates.find((g) => g.id === opened.id) : null;
     const openedCard = opened?.kind === 'card' ? waiting.cards.find((c) => c.id === opened.id) : null;
 
-    const renderList = (items) => (
+    const renderCards = (items) => (
         <ul className="reminder-list">
             {items.map((reminder) => (
-                <ReminderRow key={reminder.id} reminder={reminder} onOpen={openItem('reminder')} />
+                <li key={reminder.id}>
+                    <ReminderCard reminder={reminder} now={now} actions={reminders} onEdit={editReminder} />
+                </li>
             ))}
         </ul>
     );
+
+    const lanes = lanesByDue(reminders.reminders, todayKey());
+    const activeLane = laneChoice || firstLane(lanes);
+    const shownLanes = isNarrow ? lanes.filter((lane) => lane.label === activeLane) : lanes;
+    const hiddenCardCount = isNarrow && !areAllCardsShown ? Math.max(waiting.cards.length - NARROW_WAITING_CARDS, 0) : 0;
+    const shownCards = hiddenCardCount > 0 ? newestCards(waiting.cards, NARROW_WAITING_CARDS) : waiting.cards;
+    const areControlsShown = !isNarrow || areFiltersShown;
 
     const hasWaiting = isOpenView && (waiting.gates.length > 0 || waiting.cards.length > 0);
 
@@ -165,86 +176,112 @@ const RemindersPage = () => {
 
             <div className="reminders-layout">
                 <div className="reminders-main">
-                <div className="reminders-controls">
-                    <label>
-                        Place
-                        <select className="place-input" value={placeValue} onChange={(event) => setPlaceValue(event.target.value)}>
-                            <option value={ALL_PLACES}>All</option>
-                            {places.places.map((place) => (
-                                <option key={place.id} value={place.id}>{place.name}</option>
+                {isNarrow && (
+                    <button type="button" className="neon-button" aria-expanded={areFiltersShown} onClick={() => setAreFiltersShown(!areFiltersShown)}>
+                        Filters
+                    </button>
+                )}
+                {areControlsShown && (
+                    <div className="reminders-controls">
+                        <label>
+                            Place
+                            <select className="place-input" value={placeValue} onChange={(event) => setPlaceValue(event.target.value)}>
+                                <option value={ALL_PLACES}>All</option>
+                                {places.places.map((place) => (
+                                    <option key={place.id} value={place.id}>{place.name}</option>
+                                ))}
+                                <option value={NO_PLACE}>No place</option>
+                            </select>
+                        </label>
+                        <div className="reminders-views">
+                            {VIEWS.map(({ value, label }) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    className="neon-button"
+                                    aria-pressed={view === value}
+                                    onClick={() => setView(value)}
+                                >
+                                    {label}
+                                </button>
                             ))}
-                            <option value={NO_PLACE}>No place</option>
-                        </select>
-                    </label>
-                    <div className="reminders-views">
-                        {VIEWS.map(({ value, label }) => (
-                            <button
-                                key={value}
-                                type="button"
-                                className="neon-button"
-                                aria-pressed={view === value}
-                                onClick={() => setView(value)}
-                            >
-                                {label}
-                            </button>
-                        ))}
+                        </div>
+                        <label>
+                            Sort
+                            <select className="place-input" value={sort} onChange={(event) => setSort(event.target.value)}>
+                                {SORTS.map(({ value, label }) => (
+                                    <option key={value} value={value}>{label}</option>
+                                ))}
+                            </select>
+                        </label>
                     </div>
-                    <label>
-                        Sort
-                        <select className="place-input" value={sort} onChange={(event) => setSort(event.target.value)}>
-                            {SORTS.map(({ value, label }) => (
-                                <option key={value} value={value}>{label}</option>
-                            ))}
-                        </select>
-                    </label>
-                </div>
+                )}
 
                 {isSinglePlace && <SubcategoryManager placeId={placeId} onChanged={reminders.reload} />}
 
-                {isOpenView && waiting.gates.length > 0 && (
-                    <section>
-                        <h2 className="waiting-heading waiting-heading--gates">GATES</h2>
-                        <ul className="waiting-list">
-                            {waiting.gates.map((gate) => (
-                                <GateRow key={gate.id} gate={gate} now={now} timeZone={waiting.timeZone} onOpen={openItem('gate')} />
-                            ))}
-                        </ul>
-                    </section>
-                )}
-                {isOpenView && waiting.cards.length > 0 && (
-                    <section>
-                        <h2 className="waiting-heading waiting-heading--cards">WAITING ON YOU</h2>
-                        <ul className="waiting-list">
-                            {waiting.cards.map((card) => (
-                                <WaitingCardRow key={card.id} card={card} now={now} onOpen={openItem('card')} />
-                            ))}
-                        </ul>
-                    </section>
+                {hasWaiting && (
+                    <div className="reminders-band">
+                        {waiting.gates.length > 0 && (
+                            <section className="reminders-band-cell">
+                                <h2 className="waiting-heading waiting-heading--gates">GATES</h2>
+                                <ul className="waiting-list">
+                                    {waiting.gates.map((gate) => (
+                                        <GateRow key={gate.id} gate={gate} now={now} timeZone={waiting.timeZone} onOpen={openItem('gate')} />
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                        {waiting.cards.length > 0 && (
+                            <section className="reminders-band-cell">
+                                <h2 className="waiting-heading waiting-heading--cards">WAITING ON YOU</h2>
+                                <ul className="waiting-list">
+                                    {shownCards.map((card) => (
+                                        <WaitingCardRow key={card.id} card={card} now={now} onOpen={openItem('card')} />
+                                    ))}
+                                </ul>
+                                {hiddenCardCount > 0 && (
+                                    <button type="button" className="neon-button" onClick={() => setAreAllCardsShown(true)}>
+                                        {`Show ${hiddenCardCount} more`}
+                                    </button>
+                                )}
+                            </section>
+                        )}
+                    </div>
                 )}
 
                 {reminders.status === 'loading' && <p>Loading reminders...</p>}
-                {reminders.status === 'ready' && reminders.reminders.length === 0 && !hasWaiting && <p>No reminders here.</p>}
-                {reminders.status === 'ready' && reminders.reminders.length > 0 && (
-                    isGrouped ? groupByDue(reminders.reminders, todayKey()).map((group) => (
-                        <section key={group.label}>
-                            <h2 className="reminder-group-heading">{group.label}</h2>
-                            {renderList(group.reminders)}
-                        </section>
-                    )) : renderList(reminders.reminders)
+                {reminders.status === 'ready' && isOpenView && (
+                    <>
+                        {isNarrow && (
+                            <div className="reminders-lane-switch">
+                                {lanes.map((lane) => (
+                                    <button
+                                        key={lane.label}
+                                        type="button"
+                                        className="neon-button"
+                                        aria-pressed={lane.label === activeLane}
+                                        onClick={() => setLaneChoice(lane.label)}
+                                    >
+                                        {`${lane.label} (${lane.count})`}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        <div className="reminders-lanes">
+                            {shownLanes.map((lane) => (
+                                <section key={lane.label} className="reminders-lane">
+                                    <h2 className="reminder-group-heading">{`${lane.label} (${lane.count})`}</h2>
+                                    {lane.count > 0 ? renderCards(lane.reminders) : <p>Nothing here</p>}
+                                </section>
+                            ))}
+                        </div>
+                    </>
+                )}
+                {reminders.status === 'ready' && !isOpenView && (
+                    reminders.reminders.length > 0 ? renderCards(reminders.reminders) : <p>No reminders here.</p>
                 )}
 
                 </div>
-                {openedReminder && (
-                    <ReminderPanel
-                        key={openedReminder.id}
-                        reminder={openedReminder}
-                        now={now}
-                        error={reminders.error}
-                        actions={reminders}
-                        onEdit={editReminder}
-                        onClose={closePanel}
-                    />
-                )}
                 {openedGate && (
                     <GatePanel
                         key={openedGate.id}
