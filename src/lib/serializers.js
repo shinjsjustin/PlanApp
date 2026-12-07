@@ -290,6 +290,7 @@ const toReminder = (row, now = new Date()) => {
             every: row.repeat_every ?? null,
             weekdays: row.repeat_weekdays ? row.repeat_weekdays.split(',') : [],
         },
+        tags: row.tags ?? [],
         createdAt: toIso(row.created_at),
         updatedAt: toIso(row.updated_at),
     };

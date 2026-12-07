@@ -27,8 +27,15 @@ describe('toReminder', () => {
             snoozedUntil: '2026-10-05T15:30:00.000Z', closedAt: '2026-10-06T01:02:03.000Z',
             repeat: { rule: 'weekly', every: null, weekdays: ['mon', 'wed'] },
             createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-02T00:00:00.000Z',
+            tags: [],
             overdue: true,
         });
+    });
+
+    test('gives tags as { id, name } and [] when the row has none', () => {
+        const tags = [{ id: 1, name: 'Home' }, { id: 7, name: 'Work' }];
+        expect(toReminder({ ...row, tags }, NOW).tags).toEqual(tags);
+        expect(toReminder({ ...row, tags: [] }, NOW).tags).toEqual([]);
     });
 
     test('gives null links, dates and instants, and empty weekdays when unset', () => {

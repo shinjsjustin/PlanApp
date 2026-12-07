@@ -1,6 +1,7 @@
 'use strict';
 
-const { firstRow, buildAssignments } = require('./sql');
+const { buildAssignments } = require('./sql');
+const tagsRepo = require('./reminderTagsRepo');
 
 /**
  * Data access for `reminders`. Rows carry the names of the linked place,
@@ -51,10 +52,18 @@ const toUtcWallTime = (value) =>
 
 const encodeWeekdays = (value) => (Array.isArray(value) ? value.join(',') : value);
 
+// One query for every row, so a list does not cost a query per reminder.
+const withTags = async (conn, rows) => {
+    const tagsByReminder = await tagsRepo.tagsFor(conn, rows.map((row) => row.id));
+
+    return rows.map((row) => ({ ...row, tags: tagsByReminder.get(row.id) ?? [] }));
+};
+
 const findById = async (conn, id) => {
     const [rows] = await conn.execute(`${SELECT_SQL} WHERE r.id = ?`, [id]);
+    const [row] = await withTags(conn, rows);
 
-    return firstRow(rows) ?? null;
+    return row ?? null;
 };
 
 const create = async (
@@ -179,7 +188,7 @@ const listByOwner = async (conn, ownerId, { placeId, status = 'open', sort = 'du
         params
     );
 
-    return rows;
+    return withTags(conn, rows);
 };
 
 const remove = async (conn, id) => {
