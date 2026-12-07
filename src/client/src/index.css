@@ -22,6 +22,8 @@
   --urgent: #ff6a3d;
   /* Room kept under the page for the tray strip above the tab bar */
   --tray-bar-room: calc(var(--space-xl) * 7);
+  /* Height of the closed tray strip, so a toast can sit just above it */
+  --tray-strip-height: calc(var(--space-xl) * 2);
 
   /* Text */
   --text-primary:   #333;

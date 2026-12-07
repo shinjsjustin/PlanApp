@@ -534,5 +534,5 @@
 }
 
 .reminders-page--tray .toast {
-    bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--tray-bar-room));
+    bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--tray-strip-height) + var(--space-md));
 }
