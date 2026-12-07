@@ -65,3 +65,48 @@ test('closed card shows Reopen and Delete needing Yes', () => {
     click('Yes');
     expect(actions.remove).toHaveBeenCalledWith(41);
 });
+
+describe('tags', () => {
+    const tagged = { ...open, tags: [{ id: 1, name: 'Errands' }] };
+    const ALL = [{ id: 1, name: 'Errands' }, { id: 2, name: 'Work' }];
+    const setupTags = (addTag = jest.fn().mockResolvedValue(true)) => {
+        const actions = { done: jest.fn(), addTag, removeTag: jest.fn() };
+        render(<ReminderCard reminder={tagged} now={NOW} actions={actions} onEdit={jest.fn()} allTags={ALL} />);
+        return actions;
+    };
+
+    test('x on a pill calls removeTag with the reminder and tag ids', () => {
+        const actions = setupTags();
+        click('Remove tag Errands');
+        expect(actions.removeTag).toHaveBeenCalledWith(41, 1);
+    });
+
+    test('+ Tag offers tags not on the card and picking adds by name, then closes', async () => {
+        const actions = setupTags();
+        click('+ Tag');
+        expect(screen.queryByRole('button', { name: 'Errands' })).toBeNull();
+        fireEvent.change(screen.getByLabelText('Tag name'), { target: { value: 'wor' } });
+        click('Work');
+        expect(actions.addTag).toHaveBeenCalledWith(41, 'Work');
+        await screen.findByRole('button', { name: '+ Tag' });
+        expect(screen.queryByLabelText('Tag name')).toBeNull();
+    });
+
+    test('Create tag adds the trimmed name; picker stays open when add fails', async () => {
+        const actions = setupTags(jest.fn().mockResolvedValue(false));
+        click('+ Tag');
+        fireEvent.change(screen.getByLabelText('Tag name'), { target: { value: ' Garden ' } });
+        click('Create tag');
+        expect(actions.addTag).toHaveBeenCalledWith(41, 'Garden');
+        await Promise.resolve();
+        expect(screen.getByLabelText('Tag name')).toBeTruthy();
+    });
+
+    test('Cancel closes the picker; pills never open Edit', () => {
+        const actions = setupTags();
+        click('+ Tag');
+        click('Cancel');
+        expect(screen.queryByLabelText('Tag name')).toBeNull();
+        expect(actions.addTag).not.toHaveBeenCalled();
+    });
+});

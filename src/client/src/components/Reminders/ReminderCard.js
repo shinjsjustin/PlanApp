@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 
 import { formatAlert, formatDue, formatRepeat } from '../../lib/reminderLabels';
 import LaterChoices from './LaterChoices';
+import TagPicker from './TagPicker';
 import '../Styling/Reminders.css';
 
 const TRIGGER_LABELS = { arrive: 'Arrive', leave: 'Leave' };
@@ -20,8 +21,9 @@ const detailLines = ({ place, subcategory, person, project, todo, dueDate, dueTi
         snoozed: snoozedUntil && `Snoozed until ${formatAlert(snoozedUntil)}`,
     }).filter(([, text]) => text);
 
-export default function ReminderCard({ reminder, now, actions, onEdit }) {
-    const { id, title, priority, status, overdue } = reminder;
+export default function ReminderCard({ reminder, now, actions, onEdit, allTags = [] }) {
+    const { id, title, priority, status, overdue, tags = [] } = reminder;
+    const [isPickingTag, setIsPickingTag] = useState(false);
     const [panel, setPanel] = useState(null);
     const details = detailLines(reminder);
     const toggle = (name) => setPanel(panel === name ? null : name);
@@ -33,6 +35,11 @@ export default function ReminderCard({ reminder, now, actions, onEdit }) {
             <button type="button" className="reminder-card-button" onClick={() => setPanel(null)}>No</button>
         </div>
     );
+
+    const pickTag = async (name) => {
+        if (await actions.addTag(id, name)) setIsPickingTag(false);
+    };
+    const offeredTags = allTags.filter((tag) => !tags.some((own) => own.id === tag.id));
 
     return (
         <article className="reminder-card">
@@ -48,6 +55,18 @@ export default function ReminderCard({ reminder, now, actions, onEdit }) {
                     </span>
                 )}
             </button>
+            <div className="reminder-tags">
+                {tags.map((tag) => (
+                    <span key={tag.id} className="reminder-tag-pill">
+                        {tag.name}
+                        <button type="button" className="reminder-tag-remove" aria-label={`Remove tag ${tag.name}`} onClick={() => actions.removeTag(id, tag.id)}>x</button>
+                    </span>
+                ))}
+                {!isPickingTag && (
+                    <button type="button" className="reminder-card-button reminder-tag-add" onClick={() => setIsPickingTag(true)}>+ Tag</button>
+                )}
+            </div>
+            {isPickingTag && <TagPicker tags={offeredTags} onPick={pickTag} onCancel={() => setIsPickingTag(false)} />}
             {status === 'open' ? (
                 <div className="reminder-card-actions">
                     <button type="button" className="reminder-card-button" onClick={() => actions.done(id)}>Done</button>
