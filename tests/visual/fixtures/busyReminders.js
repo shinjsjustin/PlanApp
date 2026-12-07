@@ -29,7 +29,16 @@ const buildGates = (now) => [
     { id: 'gate-3', title: 'Choose the new office chairs', area: 'Home office', outcome: 'held', closesAt: new Date(now.getTime() + 50 * MS_PER_HOUR).toISOString() },
 ];
 
-const buildCards = (now) => Array.from({ length: CARD_COUNT }, (_, index) => ({
+const EMPTY_TRAY = { lines: [], autoSendAt: null, lastBatch: null };
+
+// A batch Bourne has received, so TrayBar shows its "Bourne got it" strip.
+const SENT_TRAY = {
+    lines: [],
+    autoSendAt: null,
+    lastBatch: { id: 'batch-1', sentAt: '2026-01-01T12:00:00.000Z', receivedAt: '2026-01-01T12:01:00.000Z', lineCount: 3 },
+};
+
+const buildCards = (now, cardCount) => Array.from({ length: cardCount }, (_, index) => ({
     id: `card-${index + 1}`,
     title: `Question ${index + 1} needs your answer`,
     body: 'A short note about what is being asked and why it matters.',
@@ -37,11 +46,11 @@ const buildCards = (now) => Array.from({ length: CARD_COUNT }, (_, index) => ({
     createdAt: new Date(now.getTime() - index * MS_PER_DAY - MS_PER_HOUR).toISOString(),
 }));
 
-const buildWaiting = (now = new Date()) => ({
+const buildWaiting = ({ cardCount = CARD_COUNT, tray = EMPTY_TRAY } = {}, now = new Date()) => ({
     timeZone: TIME_ZONE,
     gates: buildGates(now),
-    cards: buildCards(now),
-    tray: { lines: [], autoSendAt: null, lastBatch: null },
+    cards: buildCards(now, cardCount),
+    tray,
 });
 
 const reminder = (id, title, dueDay, tags, now, extra = {}) => ({
@@ -89,4 +98,4 @@ const buildReminders = (now = new Date()) => {
     ];
 };
 
-module.exports = { CARD_COUNT, buildReminders, buildWaiting };
+module.exports = { CARD_COUNT, SENT_TRAY, buildReminders, buildWaiting };
