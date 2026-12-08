@@ -14,7 +14,7 @@ const { withConnection } = require('../db/unitOfWork');
 
 /**
  * Arrive and leave events from an iOS Shortcut. Mounted at `/api/place-events`
- * behind `isDeviceToken`. The event is never stored, only used to pick reminders.
+ * behind `isDeviceToken`. The event is never stored, only used to pick Waiting cards.
  */
 
 const router = express.Router();
@@ -28,7 +28,7 @@ const paramsSchema = z.object({
 });
 
 // Fire and forget: nothing here may throw into the route, so the Bridge never
-// changes the response or the reminder push. Logs the error name only, since
+// changes the response or the card push. Logs the error name only, since
 // messages and lines can carry place names and times.
 const forwardPlaceEvent = async (conn, { ownerId, placeName, event }) => {
     try {
@@ -58,13 +58,13 @@ router.post(
             await forwardPlaceEvent(conn, { ownerId: req.device.ownerId, placeName: place.name, event });
             if (!isPushConfigured()) throw new HttpError(503, 'Push is not configured');
 
-            const reminders = await repo.listTriggered(conn, req.device.ownerId, placeId, event, new Date());
-            if (reminders.length === 0) return { matched: 0, sent: 0, failed: 0, removed: 0 };
+            const cards = await repo.listTriggered(conn, req.device.ownerId, placeId, event, new Date());
+            if (cards.length === 0) return { matched: 0, sent: 0, failed: 0, removed: 0 };
 
-            const body = [`${BODY_PREFIX[event]} ${place.name}`, ...reminders.map((r) => r.title)].join('\n');
+            const body = [`${BODY_PREFIX[event]} ${place.name}`, ...cards.map((c) => c.title)].join('\n');
             const sent = await sendToOwner(conn, req.device.ownerId, { title: PUSH_TITLE, body, url: `/reminders?place=${placeId}` });
 
-            return { matched: reminders.length, ...sent };
+            return { matched: cards.length, ...sent };
         });
 
         res.sendData(result);

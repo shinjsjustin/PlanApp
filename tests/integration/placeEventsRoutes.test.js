@@ -10,6 +10,7 @@ const subsRepo = require('../../src/db/repositories/pushSubscriptionsRepo');
 const tokensRepo = require('../../src/db/repositories/deviceTokensRepo');
 const placesRepo = require('../../src/db/repositories/placesRepo');
 const remindersRepo = require('../../src/db/repositories/remindersRepo');
+const waitingRepo = require('../../src/db/repositories/waitingRepo');
 const { useTransaction, createTestUser } = require('../helpers/db');
 const { authHeaderFor } = require('../helpers/auth');
 
@@ -40,7 +41,7 @@ const setup = async () => {
 };
 
 const remind = (conn, ownerId, placeId, title, extra = {}) =>
-    remindersRepo.create(conn, { ownerId, title, placeId, timeZone: 'UTC', trigger: 'arrive', ...extra });
+    waitingRepo.createJustinCard(conn, ownerId, { title, placeId, timeZone: 'UTC', trigger: 'arrive', ...extra });
 
 const post = (placeId, event, headers) => request(app).post(`/api/place-events/${placeId}/${event}`).set(headers);
 
@@ -161,7 +162,7 @@ describe('POST /api/place-events/:placeId/:event', () => {
         const { conn, ownerId, token, place } = await setup();
         const other = await placesRepo.create(conn, { ownerId, name: 'Shop', address: '3 Main' });
         const done = await remind(conn, ownerId, place.id, 'Finished');
-        await remindersRepo.close(conn, done.id, 'done');
+        await waitingRepo.closeCard(conn, ownerId, done.external_id);
         await remind(conn, ownerId, other.id, 'Elsewhere');
         await remind(conn, ownerId, place.id, 'No trigger', { trigger: 'none' });
 
@@ -175,13 +176,25 @@ describe('POST /api/place-events/:placeId/:event', () => {
         const { conn, ownerId, token, place } = await setup();
         await remind(conn, ownerId, place.id, 'Snoozed', { dueDate: '2026-12-01' });
         await remind(conn, ownerId, place.id, 'Woke up', { dueDate: '2026-12-02' });
-        await conn.execute("UPDATE reminders SET snoozed_until = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1 HOUR) WHERE title = 'Snoozed'");
-        await conn.execute("UPDATE reminders SET snoozed_until = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR) WHERE title = 'Woke up'");
+        await conn.execute("UPDATE waiting_cards SET snoozed_until = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1 HOUR) WHERE title = 'Snoozed'");
+        await conn.execute("UPDATE waiting_cards SET snoozed_until = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR) WHERE title = 'Woke up'");
 
         const response = await post(place.id, 'arrive', bearer(token));
 
         expect(response.body.data.matched).toBe(1);
         expect(webPush.sendNotification.mock.calls[0][1].body).toBe('Arrived at Gym\nWoke up');
+    });
+
+    test('ignores bourne cards and reminders at the place', async () => {
+        const { conn, ownerId, token, place } = await setup();
+        const bourne = await remind(conn, ownerId, place.id, 'Bourne only');
+        await conn.execute("UPDATE waiting_cards SET card_owner = 'bourne' WHERE id = ?", [bourne.id]);
+        await remindersRepo.create(conn, { ownerId, title: 'Old reminder', placeId: place.id, timeZone: 'UTC', trigger: 'arrive' });
+
+        const response = await post(place.id, 'arrive', bearer(token));
+
+        expect(response.body.data).toEqual({ matched: 0, sent: 0, failed: 0, removed: 0 });
+        expect(webPush.sendNotification).not.toHaveBeenCalled();
     });
 
     test('reports removed endpoints', async () => {

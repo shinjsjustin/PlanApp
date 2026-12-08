@@ -10,7 +10,7 @@ const subsRepo = require('../../src/db/repositories/pushSubscriptionsRepo');
 const tokensRepo = require('../../src/db/repositories/deviceTokensRepo');
 const placeEventsRepo = require('../../src/db/repositories/placeEventsRepo');
 const placesRepo = require('../../src/db/repositories/placesRepo');
-const remindersRepo = require('../../src/db/repositories/remindersRepo');
+const waitingRepo = require('../../src/db/repositories/waitingRepo');
 const { useTransaction, createTestUser } = require('../helpers/db');
 
 const getConn = useTransaction();
@@ -56,7 +56,7 @@ const post = (placeId, event, headers) => request(app).post(`/api/place-events/$
 describe('a failing owner name read', () => {
     const withReminder = async () => {
         const s = await setup();
-        await remindersRepo.create(s.conn, { ownerId: s.ownerId, title: 'Ping', placeId: s.place.id, timeZone: 'UTC', trigger: 'arrive' });
+        await waitingRepo.createJustinCard(s.conn, s.ownerId, { title: 'Ping', placeId: s.place.id, timeZone: 'UTC', trigger: 'arrive' });
         jest.spyOn(placeEventsRepo, 'ownerName').mockRejectedValue(new Error('db down'));
         return s;
     };
@@ -67,7 +67,7 @@ describe('a failing owner name read', () => {
     ])('%s matches the forwarding-off response, pushes, and forwards with the default name', async (event, pattern) => {
         const { conn, ownerId, token, place } = await withReminder();
         if (event === 'leave') {
-            await remindersRepo.create(conn, { ownerId, title: 'Bye', placeId: place.id, timeZone: 'UTC', trigger: 'leave' });
+            await waitingRepo.createJustinCard(conn, ownerId, { title: 'Bye', placeId: place.id, timeZone: 'UTC', trigger: 'leave' });
         }
 
         const on = await post(place.id, event, bearer(token));

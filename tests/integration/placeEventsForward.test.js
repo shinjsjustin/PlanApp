@@ -9,7 +9,7 @@ const webPush = require('../../src/lib/push/webPush');
 const subsRepo = require('../../src/db/repositories/pushSubscriptionsRepo');
 const tokensRepo = require('../../src/db/repositories/deviceTokensRepo');
 const placesRepo = require('../../src/db/repositories/placesRepo');
-const remindersRepo = require('../../src/db/repositories/remindersRepo');
+const waitingRepo = require('../../src/db/repositories/waitingRepo');
 const { useTransaction, createTestUser } = require('../helpers/db');
 
 const getConn = useTransaction();
@@ -69,7 +69,7 @@ describe('forwarding to Bourne', () => {
 
     test('posts once when reminders match and still pushes them', async () => {
         const { conn, ownerId, token, place } = await setup();
-        await remindersRepo.create(conn, { ownerId, title: 'Ping', placeId: place.id, timeZone: 'UTC', trigger: 'arrive' });
+        await waitingRepo.createJustinCard(conn, ownerId, { title: 'Ping', placeId: place.id, timeZone: 'UTC', trigger: 'arrive' });
 
         const response = await post(place.id, 'arrive', bearer(token));
 
@@ -80,7 +80,7 @@ describe('forwarding to Bourne', () => {
 
     test('status and body match the same request with forwarding off', async () => {
         const { conn, ownerId, token, place } = await setup();
-        await remindersRepo.create(conn, { ownerId, title: 'Ping', placeId: place.id, timeZone: 'UTC', trigger: 'arrive' });
+        await waitingRepo.createJustinCard(conn, ownerId, { title: 'Ping', placeId: place.id, timeZone: 'UTC', trigger: 'arrive' });
 
         const on = await post(place.id, 'arrive', bearer(token));
         delete process.env.BOURNE_PLACE_URL;
@@ -155,7 +155,7 @@ describe('a failing Bridge', () => {
         ['answers 500', () => Promise.resolve({ ok: false, status: 500 })],
     ])('leaves status, body and push unchanged when it %s', async (_name, impl) => {
         const { conn, ownerId, token, place } = await setup();
-        await remindersRepo.create(conn, { ownerId, title: 'Ping', placeId: place.id, timeZone: 'UTC', trigger: 'arrive' });
+        await waitingRepo.createJustinCard(conn, ownerId, { title: 'Ping', placeId: place.id, timeZone: 'UTC', trigger: 'arrive' });
         fetchSpy.mockImplementation(impl);
 
         const response = await post(place.id, 'arrive', bearer(token));
