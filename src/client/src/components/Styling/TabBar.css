@@ -44,3 +44,18 @@
 .tab-bar-spacer {
     height: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
 }
+
+.home-link {
+    position: fixed;
+    top: var(--space-sm);
+    left: var(--space-sm);
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--neon-blue);
+    text-decoration: none;
+    font-family: var(--font-family);
+    font-size: var(--font-sm);
+    color: var(--neon-blue);
+    text-shadow: var(--glow-text-shadow);
+    background: var(--bg-page);
+    z-index: var(--z-tab-bar);
+}

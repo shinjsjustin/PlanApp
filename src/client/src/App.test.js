@@ -40,7 +40,7 @@ it('mounts the tab bar at /projects with a token', async () => {
     window.history.pushState({}, '', '/projects');
     render(<App />);
     expect(await screen.findByRole('navigation', { name: 'Tabs' })).not.toBeNull();
-    expect(screen.getByRole('link', { name: 'Projects' })).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Home' })).not.toBeNull();
     // Let ProjectsHome's mocked load settle inside act.
     await act(async () => {});
 });

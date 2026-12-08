@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import routes from './routes';
 import TabBar from './components/Navigation/TabBar';
+import HomeLink from './components/Navigation/HomeLink';
 
 // App wires BrowserRouter to the flat routes array defined in routes.js.
 // This pattern keeps routing centralized — add new pages only in routes.js.
@@ -14,6 +15,7 @@ export default function App() {
                 ))}
             </Routes>
             <TabBar />
+            <HomeLink />
         </BrowserRouter>
     );
 }

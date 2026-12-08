@@ -25,7 +25,7 @@ afterEach(() => localStorage.clear());
 describe('TabBar', () => {
     it.each(['/projects', '/calendar', '/thoughts'])('shows tabs and no Back on %s', (path) => {
         renderAt(path);
-        expect(screen.getByRole('link', { name: 'Projects' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Calendar' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Thoughts' })).toHaveAttribute('href', '/thoughts');
         expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
@@ -34,7 +34,7 @@ describe('TabBar', () => {
     it('shows six tabs in order on /chores', () => {
         renderAt('/chores');
         const names = screen.getAllByRole('link').map((l) => l.textContent);
-        expect(names).toEqual(['Projects', 'Reminders', 'Chores', 'Calendar', 'Thoughts', 'Address Book']);
+        expect(names).toEqual(['Home', 'Reminders', 'Chores', 'Calendar', 'Thoughts', 'Address Book']);
         expect(screen.getByRole('link', { name: 'Chores' })).toHaveAttribute('href', '/chores');
     });
 
