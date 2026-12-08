@@ -81,7 +81,11 @@ const justinCardPatchSchema = z
         trigger: justinCardFields.trigger.optional(),
         tags: justinCardFields.tags.optional(),
     })
-    .refine(...needsDateForTime);
+    // A patch may set dueTime alone (the stored date counts); the route checks the merged card.
+    .refine((patch) => !(patch.dueTime && patch.dueDate === null), {
+        message: 'dueTime requires dueDate',
+        path: ['dueTime'],
+    });
 
 const gateTitle = text('title', MAX_TITLE);
 const gateAhead = text('ahead', MAX_GATE_TEXT);

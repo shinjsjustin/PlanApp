@@ -151,7 +151,7 @@ curl -s -X POST https://planapp.example.com/api/waiting/cards -H "Authorization:
 
 ### PATCH /api/waiting/cards/:id
 
-Justin cards only. Body with any of `title`, `dueDate`, `dueTime`, `placeId`, `trigger`, `tags`; `null` clears a date, time or place. `tags` replaces the card's tags, and tags nothing uses any more are deleted. Answers `{ "card": ... }`. 404 for no such card, 409 for a Bourne card.
+Justin cards only. Body with any of `title`, `dueDate`, `dueTime`, `placeId`, `trigger`, `tags`; `null` clears a date, time or place; clearing `dueDate` also clears `dueTime`, and a `dueTime` on a card with no date is 400. `tags` replaces the card's tags, and tags nothing uses any more are deleted. Answers `{ "card": ... }`. 404 for no such card, 409 for a Bourne card.
 
 ### POST /api/waiting/cards/:id/tags
 

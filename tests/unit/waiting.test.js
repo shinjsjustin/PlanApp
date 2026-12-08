@@ -436,8 +436,11 @@ describe('justinCardPatchSchema', () => {
     });
     test.each([
         ['blank title', { title: '' }],
-        ['time without date', { dueTime: '09:30' }],
+        ['time while clearing the date', { dueDate: null, dueTime: '09:30' }],
         ['bad trigger', { trigger: 'x' }],
         ['unknown field', { status: 'done' }],
     ])('rejects %s', (_name, value) => rejects(justinCardPatchSchema, value));
+    test('accepts dueTime alone, leaving the date check to the stored card', () => {
+        expect(justinCardPatchSchema.parse({ dueTime: '09:30' })).toEqual({ dueTime: '09:30' });
+    });
 });

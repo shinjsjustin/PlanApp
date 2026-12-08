@@ -379,6 +379,37 @@ describe('Justin cards', () => {
         expect(rows).toEqual([{ name: 'New' }]);
     });
 
+    test('patch clearing dueDate also clears the stored dueTime', async () => {
+        const userId = await createTestUser(getConn());
+        const id = (await create(userId, { title: 'Call mom', dueDate: '2026-12-10', dueTime: '09:30' })).body.data.card.id;
+
+        const response = await call('patch', userId, `/cards/${id}`, { body: { dueDate: null } });
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.card).toMatchObject({ dueDate: null, dueTime: null });
+        const [[row]] = await getConn().execute('SELECT due_date, due_time FROM waiting_cards WHERE external_id = ?', [id]);
+        expect(row).toEqual({ due_date: null, due_time: null });
+    });
+
+    test('patch setting only dueTime keeps the stored dueDate', async () => {
+        const userId = await createTestUser(getConn());
+        const id = (await create(userId, { title: 'Call mom', dueDate: '2026-12-10' })).body.data.card.id;
+
+        const response = await call('patch', userId, `/cards/${id}`, { body: { dueTime: '09:30' } });
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.card).toMatchObject({ dueDate: '2026-12-10', dueTime: '09:30' });
+    });
+
+    test('patch setting dueTime on a card with no date is 400', async () => {
+        const userId = await createTestUser(getConn());
+        const id = (await create(userId, { title: 'Call mom' })).body.data.card.id;
+
+        const response = await call('patch', userId, `/cards/${id}`, { body: { dueTime: '09:30' } });
+
+        expect(response.status).toBe(400);
+    });
+
     test('patch is 404 for a missing card and 409 for a bourne card', async () => {
         const userId = await createTestUser(getConn());
         await putCard(userId, 'venue');

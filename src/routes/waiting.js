@@ -11,7 +11,7 @@ const tagsRepo = require('../db/repositories/reminderTagsRepo');
 const assertOwnership = require('../middleware/assertOwnership');
 const { actorOf } = require('../lib/projectOverview');
 const { sweep, AUTO_SEND_MS } = require('../lib/waitingSweep');
-const { conflict, notFound } = require('../lib/httpError');
+const { badRequest, conflict, notFound } = require('../lib/httpError');
 const {
     externalIdSchema,
     cardPutSchema,
@@ -90,6 +90,17 @@ const justinCardOrFail = async (conn, ownerId, id) => {
     if (!card) throw notFound('Card');
     if (card.card_owner !== 'justin') throw conflict('Not a Justin card');
     return card;
+};
+
+/**
+ * Keeps a card from holding a time without a date once the patch lands on the
+ * stored card: clearing the date clears the time, and a time needs a date.
+ */
+const withDueTimeFollowingDate = (current, patch) => {
+    if (patch.dueDate === null) return { ...patch, dueTime: null };
+    const dueDate = patch.dueDate !== undefined ? patch.dueDate : current.due_date;
+    if (patch.dueTime && !dueDate) throw badRequest('dueTime requires dueDate');
+    return patch;
 };
 
 const assertPlaceOwned = async (conn, ownerId, placeId) => {
@@ -224,11 +235,12 @@ router.patch(
     asyncRoute(async (req, res) => {
         actorOf(req);
         const id = externalIdSchema.parse(req.params.id);
-        const { tags, ...patch } = justinCardPatchSchema.parse(req.body ?? {});
+        const { tags, ...body } = justinCardPatchSchema.parse(req.body ?? {});
         const ownerId = req.user.id;
 
         const card = await inSweep(ownerId, async (conn) => {
             const current = await justinCardOrFail(conn, ownerId, id);
+            const patch = withDueTimeFollowingDate(current, body);
             await assertPlaceOwned(conn, ownerId, patch.placeId);
             const row = await waitingRepo.updateJustinCard(conn, ownerId, id, patch);
 
