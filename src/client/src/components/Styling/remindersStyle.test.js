@@ -21,12 +21,6 @@ const rule = (selector) => {
     return match ? match[1] : '';
 };
 
-it('does not paint the pressed view button with the primary green', () => {
-    const body = rule('.reminders-views [aria-pressed="true"]');
-    expect(body).not.toMatch(/background[^;]*--color-primary/);
-    expect(body).toMatch(/border[^;]*var\(--/);
-});
-
 it('sets a light label colour on the place-select inside the form dialog', () => {
     expect(rule('.form-dialog .place-select')).toMatch(/color:\s*var\(--text-glow\)/);
 });
@@ -45,9 +39,40 @@ it('paints the reminder Delete button with the danger colour and white text', ()
     expect(body).toMatch(/margin-top:\s*var\(--space-lg\)/);
 });
 
-it('styles the reminder group heading with a glow colour, medium font and spacing', () => {
-    const body = rule('.reminder-group-heading');
-    expect(body).toMatch(/color:\s*var\(--text-glow\)/);
-    expect(body).toMatch(/font-size:\s*var\(--font-md\)/);
-    expect(body).toMatch(/margin:\s*var\(--space-md\) 0 var\(--space-sm\)/);
+it('has no rules for the removed lanes, views, filter note or group heading', () => {
+    expect(css).not.toMatch(
+        /reminders-lane|reminders-views|reminders-filter-note|reminder-group-heading|reminder-details|\.reminder-list/
+    );
+});
+
+const waiting = fs.readFileSync(path.join(__dirname, 'Waiting.css'), 'utf8');
+
+const phoneBlock = () => {
+    const start = waiting.indexOf('@media (max-width: 600px) {', waiting.indexOf('.tray-bar {'));
+    const rest = waiting.slice(start);
+    const end = rest.indexOf('\n}\n');
+    return rest.slice(0, end);
+};
+
+const waitingRule = (css2, selector) => {
+    const escaped = selector.replace(/[.[\]"=]/g, '\\$&');
+    const match = css2.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`));
+    return match ? match[1] : '';
+};
+
+it('shrinks phone cards to space-sm padding, font-md title and font-base meta', () => {
+    const block = phoneBlock();
+    expect(waitingRule(block, '.reminders-page .waiting-row--card')).toMatch(/padding:\s*var\(--space-sm\)/);
+    expect(waitingRule(block, '.reminders-page .waiting-title')).toMatch(/font-size:\s*var\(--font-md\)/);
+    const meta = waitingRule(block, '.reminders-page .waiting-meta');
+    expect(meta).toMatch(/font-size:\s*var\(--font-base\)/);
+    expect(waitingRule(block, '.reminders-page .waiting-line')).toMatch(/font-size:\s*var\(--font-base\)/);
+});
+
+it('styles the small gate card and owner marker from tokens only', () => {
+    const gate = waitingRule(waiting, '.waiting-row--gate-small');
+    expect(gate).toMatch(/padding:\s*var\(--space-sm\)/);
+    const owner = waitingRule(waiting, '.waiting-owner');
+    expect(owner).toMatch(/font-size:\s*var\(--font-sm\)/);
+    expect(gate + owner).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|\d+px/);
 });

@@ -259,6 +259,28 @@
     .tray-bar {
         bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
     }
+
+    .reminders-page .waiting-row--card {
+        padding: var(--space-sm);
+    }
+
+    .reminders-page .waiting-title {
+        font-size: var(--font-md);
+    }
+
+    .reminders-page .waiting-meta {
+        gap: var(--space-xs);
+        font-size: var(--font-base);
+    }
+
+    .reminders-page .waiting-line {
+        margin-top: 0;
+        font-size: var(--font-base);
+    }
+
+    .reminders-page .waiting-list {
+        gap: var(--space-xs);
+    }
 }
 
 .tray-bar--sent {
@@ -327,4 +349,27 @@
 
 .waiting-row--card {
     padding: var(--space-md);
+}
+
+.waiting-row--gate-small {
+    padding: var(--space-sm);
+}
+
+.waiting-row--gate-small .reminder-row-button {
+    padding: 0;
+}
+
+.waiting-owner {
+    font-size: var(--font-sm);
+    color: var(--combo-empty);
+}
+
+.reminders-page .reminders-tags-bar {
+    gap: var(--space-xs);
+}
+
+.reminders-page input[type="search"] {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
 }

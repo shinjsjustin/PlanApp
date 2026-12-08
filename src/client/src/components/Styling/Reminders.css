@@ -17,20 +17,6 @@
     overflow-wrap: anywhere;
 }
 
-.reminder-details {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-sm);
-    margin: var(--space-sm) 0;
-    padding: 0;
-    color: var(--text-secondary);
-    overflow-wrap: anywhere;
-}
-
-.reminder-details span {
-    min-width: 0;
-}
-
 .reminder-badge {
     padding: 0 var(--space-xs);
     border: 1px solid var(--text-secondary);
@@ -170,33 +156,6 @@
     border: 2px solid var(--color-danger);
 }
 
-.reminders-lane-switch {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--bg-page);
-    padding: var(--space-sm) var(--space-md);
-}
-
-.reminders-lanes {
-    display: grid;
-    grid-template-columns: 1fr;
-    align-items: start;
-    gap: var(--space-md);
-}
-
-@media (min-width: 700px) {
-    .reminders-lanes {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-@media (min-width: 1200px) {
-    .reminders-lanes {
-        grid-template-columns: repeat(4, 1fr);
-    }
-}
-
 .reminders-controls {
     display: flex;
     flex-wrap: wrap;
@@ -210,30 +169,15 @@
     font-size: 16px;
 }
 
-.reminders-views,
 .snooze-presets {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-sm);
 }
 
-.reminders-views [aria-pressed="true"] {
-    border: 2px solid var(--neon-blue);
-    color: var(--text-glow);
-    text-decoration: underline;
-}
-
 .reminders-page .place-select,
 .form-dialog .place-select {
     color: var(--text-glow);
-}
-
-.reminder-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
-    margin: 0;
-    padding: 0;
 }
 
 .subcategory-manager {
@@ -263,12 +207,6 @@
     color: var(--text-white);
     border-color: var(--color-danger);
     margin-top: var(--space-lg);
-}
-
-.reminder-group-heading {
-    color: var(--text-glow);
-    font-size: var(--font-md);
-    margin: var(--space-md) 0 var(--space-sm);
 }
 
 .push-status,
@@ -373,22 +311,6 @@
     color: var(--bg-page);
     border: 2px solid var(--text-glow);
     font-weight: bold;
-}
-
-.reminders-page .reminders-filter-note {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-sm);
-    color: var(--text-glow);
-    font-size: 17px;
-}
-
-.reminders-page .reminders-lane-empty {
-    color: var(--text-glow);
-    font-size: inherit;
-    font-weight: bold;
-    padding: var(--space-md) 0;
 }
 
 /* Phone header: heading, ... menu and filled + New stay on one line. */
