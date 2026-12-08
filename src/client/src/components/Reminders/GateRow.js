@@ -8,7 +8,7 @@ export default function GateRow({ gate, now, timeZone, onOpen }) {
     const isHeld = gate.outcome === 'held';
 
     return (
-        <li className="waiting-row waiting-row--gate">
+        <li className="waiting-row waiting-row--gate waiting-row--gate-small">
             <button type="button" className="reminder-row-button" onClick={() => onOpen(gate)}>
                 <span className="reminder-row-text">
                     <span className="waiting-title">{gate.title}</span>
