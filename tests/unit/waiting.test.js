@@ -4,6 +4,8 @@ const { ZodError } = require('zod');
 
 const {
     cardPutSchema,
+    justinCardSchema,
+    justinCardPatchSchema,
     gatePutSchema,
     gatePatchSchema,
     pressSchema,
@@ -219,6 +221,12 @@ describe('wire shapes', () => {
                 created_at: '2026-11-30T01:00:00.000Z',
                 updated_at: '2026-11-30T02:00:00.000Z',
                 updated_by: 'justin',
+                card_owner: 'bourne',
+                due_date: null,
+                due_time: null,
+                time_zone: null,
+                place_id: null,
+                location_trigger: 'none',
             })
         ).toEqual({
             id: 'c1',
@@ -232,6 +240,13 @@ describe('wire shapes', () => {
             createdAt: '2026-11-30T01:00:00.000Z',
             updatedAt: '2026-11-30T02:00:00.000Z',
             updatedBy: 'justin',
+            owner: 'bourne',
+            dueDate: null,
+            dueTime: null,
+            timeZone: null,
+            placeId: null,
+            trigger: 'none',
+            tags: [],
         });
     });
 
@@ -342,4 +357,87 @@ describe('wire shapes', () => {
         });
         expect(toBatch(row).lines).toEqual([]);
     });
+});
+
+describe('toCard justin fields', () => {
+    const row = {
+        external_id: 'j-4',
+        title: 'T',
+        weight: 'whenever',
+        status: 'open',
+        created_at: 'a',
+        updated_at: 'b',
+        updated_by: 'justin',
+        card_owner: 'justin',
+        due_date: '2026-12-08',
+        due_time: '09:30',
+        time_zone: 'America/Chicago',
+        place_id: 3,
+        location_trigger: 'arrive',
+    };
+
+    test('returns owner, due date and time, zone, place, trigger and tags', () => {
+        expect(toCard(row, [{ id: 1, name: 'Work' }])).toMatchObject({
+            owner: 'justin',
+            dueDate: '2026-12-08',
+            dueTime: '09:30',
+            timeZone: 'America/Chicago',
+            placeId: 3,
+            trigger: 'arrive',
+            tags: [{ id: 1, name: 'Work' }],
+        });
+    });
+    test('defaults tags to [] and empty fields to null', () => {
+        expect(
+            toCard({ ...row, due_date: null, due_time: null, time_zone: null, place_id: null, location_trigger: 'none' })
+        ).toMatchObject({ dueDate: null, dueTime: null, timeZone: null, placeId: null, trigger: 'none', tags: [] });
+    });
+});
+
+describe('justinCardSchema', () => {
+    test('accepts a title alone and trims it', () => {
+        expect(justinCardSchema.parse({ title: ' Buy milk ' })).toEqual({ title: 'Buy milk' });
+    });
+    test('accepts every field', () => {
+        const full = {
+            title: 'x'.repeat(500),
+            dueDate: '2026-12-08',
+            dueTime: '23:59',
+            placeId: 2,
+            trigger: 'leave',
+            tags: ['a', 'b'.repeat(32)],
+        };
+        expect(justinCardSchema.parse(full)).toEqual(full);
+    });
+    test.each([
+        ['no title', {}],
+        ['blank title', { title: '  ' }],
+        ['title over 500', { title: 'x'.repeat(501) }],
+        ['bad date', { title: 't', dueDate: '2026-02-30' }],
+        ['bad time', { title: 't', dueDate: '2026-12-08', dueTime: '24:00' }],
+        ['time without date', { title: 't', dueTime: '09:30' }],
+        ['bad trigger', { title: 't', trigger: 'near' }],
+        ['bad place', { title: 't', placeId: 0 }],
+        ['empty tag', { title: 't', tags: [''] }],
+        ['tag over 32', { title: 't', tags: ['x'.repeat(33)] }],
+        ['unknown field', { title: 't', weight: 'urgent' }],
+    ])('rejects %s', (_name, value) => rejects(justinCardSchema, value));
+});
+
+describe('justinCardPatchSchema', () => {
+    test('accepts any subset, including none, and clearing with null', () => {
+        expect(justinCardPatchSchema.parse({})).toEqual({});
+        expect(justinCardPatchSchema.parse({ dueDate: null, dueTime: null, placeId: null })).toEqual({
+            dueDate: null,
+            dueTime: null,
+            placeId: null,
+        });
+        expect(justinCardPatchSchema.parse({ title: ' n ', tags: [] })).toEqual({ title: 'n', tags: [] });
+    });
+    test.each([
+        ['blank title', { title: '' }],
+        ['time without date', { dueTime: '09:30' }],
+        ['bad trigger', { trigger: 'x' }],
+        ['unknown field', { status: 'done' }],
+    ])('rejects %s', (_name, value) => rejects(justinCardPatchSchema, value));
 });

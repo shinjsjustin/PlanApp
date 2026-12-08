@@ -19,6 +19,9 @@ const MAX_GATE_TEXT = 1000;
 const MAX_WINDOW_HOURS = 168;
 const MAX_REASON = 500;
 const MAX_REPLY = 2000;
+const MAX_JUSTIN_TITLE = 500;
+const MAX_TAG = 32;
+const TRIGGERS = ['none', 'arrive', 'leave'];
 
 const text = (field, max) =>
     z
@@ -42,6 +45,43 @@ const cardPutSchema = z.strictObject({
     link: linkSchema.nullable().default(null),
     weight: z.enum(WEIGHTS, { error: `weight must be one of ${WEIGHTS.join(', ')}` }),
 });
+
+const dateSchema = z.iso.date({ error: 'dueDate must be a YYYY-MM-DD date' });
+const timeSchema = z.iso.time({ precision: -1, error: 'dueTime must be HH:MM' });
+
+const justinCardFields = {
+    title: text('title', MAX_JUSTIN_TITLE),
+    dueDate: dateSchema,
+    dueTime: timeSchema,
+    placeId: z.number({ error: 'placeId must be a number' }).int().positive('placeId must be positive'),
+    trigger: z.enum(TRIGGERS, { error: `trigger must be one of ${TRIGGERS.join(', ')}` }),
+    tags: z.array(text('tag', MAX_TAG)),
+};
+
+const needsDateForTime = [(card) => !card.dueTime || card.dueDate, { message: 'dueTime requires dueDate', path: ['dueTime'] }];
+
+const justinCardSchema = z
+    .strictObject({
+        title: justinCardFields.title,
+        dueDate: justinCardFields.dueDate.optional(),
+        dueTime: justinCardFields.dueTime.optional(),
+        placeId: justinCardFields.placeId.optional(),
+        trigger: justinCardFields.trigger.optional(),
+        tags: justinCardFields.tags.optional(),
+    })
+    .refine(...needsDateForTime);
+
+// null clears a date, time or place.
+const justinCardPatchSchema = z
+    .strictObject({
+        title: justinCardFields.title.optional(),
+        dueDate: justinCardFields.dueDate.nullable().optional(),
+        dueTime: justinCardFields.dueTime.nullable().optional(),
+        placeId: justinCardFields.placeId.nullable().optional(),
+        trigger: justinCardFields.trigger.optional(),
+        tags: justinCardFields.tags.optional(),
+    })
+    .refine(...needsDateForTime);
 
 const gateTitle = text('title', MAX_TITLE);
 const gateAhead = text('ahead', MAX_GATE_TEXT);
@@ -116,7 +156,7 @@ const sortCards = (cards) =>
             WEIGHTS.indexOf(a.weight) - WEIGHTS.indexOf(b.weight) || Date.parse(a.createdAt) - Date.parse(b.createdAt)
     );
 
-const toCard = (row) => ({
+const toCard = (row, tags = []) => ({
     id: row.external_id,
     title: row.title,
     body: row.body ?? null,
@@ -128,6 +168,13 @@ const toCard = (row) => ({
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     updatedBy: row.updated_by,
+    owner: row.card_owner,
+    dueDate: row.due_date ?? null,
+    dueTime: row.due_time ?? null,
+    timeZone: row.time_zone ?? null,
+    placeId: row.place_id ?? null,
+    trigger: row.location_trigger,
+    tags,
 });
 
 // card_external_id and title come from the joined card.
@@ -181,6 +228,8 @@ module.exports = {
     GATE_KINDS,
     externalIdSchema,
     cardPutSchema,
+    justinCardSchema,
+    justinCardPatchSchema,
     gatePutSchema,
     gatePatchSchema,
     pressSchema,

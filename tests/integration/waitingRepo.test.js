@@ -1,6 +1,8 @@
 'use strict';
 
 const repo = require('../../src/db/repositories/waitingRepo');
+const tagsRepo = require('../../src/db/repositories/reminderTagsRepo');
+const cardTagsRepo = require('../../src/db/repositories/waitingCardTagsRepo');
 const { useTransaction, createTestUser } = require('../helpers/db');
 
 const getConn = useTransaction();
@@ -225,6 +227,106 @@ describe('waitingRepo', () => {
             expect(only(await due('2026-11-29T10:00:00.000Z'))).toEqual([otherId]);
             expect(only(await due('2026-11-29T11:00:00.000Z'))).toEqual([ownerId, otherId]);
             expect(only(await due('2026-11-29T07:59:59.999Z'))).toEqual([]);
+        });
+    });
+
+    describe('justin cards', () => {
+        it('createJustinCard makes an open justin card with a j- id and formatted due fields', async () => {
+            const card = await repo.createJustinCard(getConn(), ownerId, {
+                title: 'Buy milk',
+                dueDate: '2026-12-08',
+                dueTime: '09:30',
+                timeZone: 'America/Chicago',
+                trigger: 'arrive',
+            });
+
+            expect(card).toMatchObject({
+                external_id: `j-${card.id}`,
+                card_owner: 'justin',
+                title: 'Buy milk',
+                weight: 'whenever',
+                status: 'open',
+                updated_by: 'justin',
+                due_date: '2026-12-08',
+                due_time: '09:30',
+                time_zone: 'America/Chicago',
+                place_id: null,
+                location_trigger: 'arrive',
+            });
+            expect(card.created_at).toMatch(ISO_Z);
+        });
+
+        it('createJustinCard defaults the optional fields', async () => {
+            const card = await repo.createJustinCard(getConn(), ownerId, { title: 'Bare' });
+
+            expect(card).toMatchObject({ due_date: null, due_time: null, time_zone: null, location_trigger: 'none' });
+        });
+
+        it('updateJustinCard changes only the given fields, clears with null, and ignores bourne cards', async () => {
+            const card = await repo.createJustinCard(getConn(), ownerId, { title: 'Old', dueDate: '2026-12-08', dueTime: '09:30' });
+            const bourne = await makeCard('b1');
+
+            const updated = await repo.updateJustinCard(getConn(), ownerId, card.external_id, { title: 'New', dueTime: null });
+
+            expect(updated).toMatchObject({ title: 'New', due_date: '2026-12-08', due_time: null, updated_by: 'justin' });
+            expect(await repo.updateJustinCard(getConn(), ownerId, 'b1', { title: 'Hijack' })).toBeNull();
+            expect(await repo.updateJustinCard(getConn(), otherId, card.external_id, { title: 'Hijack' })).toBeNull();
+            expect((await repo.findCard(getConn(), ownerId, 'b1')).title).toBe(bourne.title);
+        });
+
+        it('closeCard sets done and a closed_at, scoped to the owner', async () => {
+            const card = await makeCard('c1');
+
+            expect(await repo.closeCard(getConn(), otherId, 'c1')).toBeNull();
+            const closed = await repo.closeCard(getConn(), ownerId, 'c1');
+            const [[row]] = await getConn().execute('SELECT closed_at FROM waiting_cards WHERE id = ?', [card.id]);
+
+            expect(closed.status).toBe('done');
+            expect(row.closed_at).not.toBeNull();
+        });
+
+        it('listOpenCards omits done cards', async () => {
+            await makeCard('keep');
+            await makeCard('gone');
+            await repo.closeCard(getConn(), ownerId, 'gone');
+
+            const cards = await repo.listOpenCards(getConn(), ownerId, NOW);
+
+            expect(cards.map((c) => c.external_id)).toEqual(['keep']);
+        });
+
+        it('a bourne upsert of a new id makes a bourne card and never changes card_owner', async () => {
+            const created = await makeCard('n1');
+            const justin = await repo.createJustinCard(getConn(), ownerId, { title: 'Mine' });
+
+            await repo.upsertCard(getConn(), ownerId, justin.external_id, { ...CARD, title: 'Overwritten' }, 'bourne');
+
+            expect(created.card_owner).toBe('bourne');
+            expect((await repo.findCard(getConn(), ownerId, justin.external_id)).card_owner).toBe('justin');
+        });
+    });
+
+    describe('waitingCardTagsRepo', () => {
+        it('links, reports duplicates, unlinks, and maps cards to tags sorted by name', async () => {
+            const a = await repo.createJustinCard(getConn(), ownerId, { title: 'A' });
+            const b = await repo.createJustinCard(getConn(), ownerId, { title: 'B' });
+            const bare = await repo.createJustinCard(getConn(), ownerId, { title: 'Bare' });
+            const work = await tagsRepo.findOrCreate(getConn(), ownerId, 'Work');
+            const home = await tagsRepo.findOrCreate(getConn(), ownerId, 'Home');
+
+            expect(await cardTagsRepo.link(getConn(), a.id, work.id)).toBe(true);
+            expect(await cardTagsRepo.link(getConn(), a.id, work.id)).toBe(false);
+            await cardTagsRepo.link(getConn(), a.id, home.id);
+            await cardTagsRepo.link(getConn(), b.id, work.id);
+
+            const map = await cardTagsRepo.tagsForCards(getConn(), [a.id, b.id, bare.id]);
+            expect(map.get(a.id)).toEqual([{ id: home.id, name: 'Home' }, { id: work.id, name: 'Work' }]);
+            expect(map.get(b.id)).toEqual([{ id: work.id, name: 'Work' }]);
+            expect(map.has(bare.id)).toBe(false);
+            expect((await cardTagsRepo.tagsForCards(getConn(), [])).size).toBe(0);
+
+            expect(await cardTagsRepo.unlink(getConn(), a.id, home.id)).toBe(true);
+            expect(await cardTagsRepo.unlink(getConn(), a.id, home.id)).toBe(false);
         });
     });
 });

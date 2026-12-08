@@ -42,12 +42,13 @@ const unlink = async (conn, reminderId, tagId) => {
     return result.affectedRows > 0;
 };
 
-/** Deletes the owner's tags that no reminder uses. */
+/** Deletes the owner's tags that no reminder or waiting card uses. */
 const removeOrphans = async (conn, ownerId) => {
     await conn.execute(
         `DELETE t FROM reminder_tags t
          LEFT JOIN reminder_tag_links l ON l.tag_id = t.id
-         WHERE t.owner_id = ? AND l.tag_id IS NULL`,
+         LEFT JOIN waiting_card_tags w ON w.tag_id = t.id
+         WHERE t.owner_id = ? AND l.tag_id IS NULL AND w.tag_id IS NULL`,
         [ownerId]
     );
 };

@@ -16,7 +16,9 @@ const CARD_FIELDS = ['title', 'body', 'area', 'link', 'weight'];
 
 const CARD_SELECT = `SELECT id, owner_id, external_id, title, body, area, link, weight, status,
         ${isoInstant('snoozed_until')} AS snoozed_until, ${isoInstant('created_at')} AS created_at,
-        ${isoInstant('updated_at')} AS updated_at, updated_by
+        ${isoInstant('updated_at')} AS updated_at, updated_by, card_owner,
+        DATE_FORMAT(due_date, '%Y-%m-%d') AS due_date, TIME_FORMAT(due_time, '%H:%i') AS due_time,
+        time_zone, place_id, location_trigger
      FROM waiting_cards`;
 
 const LINE_SELECT = `SELECT l.id, l.owner_id, l.card_id, c.external_id AS card_external_id, c.title,
@@ -63,6 +65,62 @@ const upsertCard = async (conn, ownerId, externalId, fields, actor) => {
     );
 
     return { row: await findCard(conn, ownerId, externalId), created: !existing };
+};
+
+/** Justin's own card: external id is 'j-' plus the row id, set once the insert id is known. */
+const createJustinCard = async (conn, ownerId, fields) => {
+    const [result] = await conn.execute(
+        `INSERT INTO waiting_cards (owner_id, external_id, title, weight, status, card_owner, due_date, due_time,
+            time_zone, place_id, location_trigger, created_at, updated_at, updated_by)
+         VALUES (?, UUID(), ?, 'whenever', 'open', 'justin', ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3), 'justin')`,
+        [
+            ownerId,
+            fields.title,
+            fields.dueDate ?? null,
+            fields.dueTime ?? null,
+            fields.timeZone ?? null,
+            fields.placeId ?? null,
+            fields.trigger ?? 'none',
+        ]
+    );
+    await conn.execute('UPDATE waiting_cards SET external_id = ? WHERE id = ?', [`j-${result.insertId}`, result.insertId]);
+
+    return findCard(conn, ownerId, `j-${result.insertId}`);
+};
+
+const JUSTIN_PATCH_COLUMNS = {
+    title: 'title',
+    dueDate: 'due_date',
+    dueTime: 'due_time',
+    timeZone: 'time_zone',
+    placeId: 'place_id',
+    trigger: 'location_trigger',
+};
+
+/** Changes only the given fields, null clearing one. Returns the card, or null when it is not the owner's justin card. */
+const updateJustinCard = async (conn, ownerId, externalId, patch) => {
+    const keys = Object.keys(JUSTIN_PATCH_COLUMNS).filter((key) => patch[key] !== undefined);
+    const [result] = await conn.execute(
+        `UPDATE waiting_cards SET ${keys.map((key) => `${JUSTIN_PATCH_COLUMNS[key]} = ?`).join(', ')}${keys.length ? ', ' : ''}
+            updated_at = UTC_TIMESTAMP(3), updated_by = 'justin'
+         WHERE owner_id = ? AND external_id = ? AND card_owner = 'justin'`,
+        [...keys.map((key) => patch[key]), ownerId, externalId]
+    );
+    if (result.affectedRows === 0) return null;
+
+    return findCard(conn, ownerId, externalId);
+};
+
+/** Returns the card, or null when the id is not the owner's. */
+const closeCard = async (conn, ownerId, externalId) => {
+    const [result] = await conn.execute(
+        `UPDATE waiting_cards SET status = 'done', closed_at = UTC_TIMESTAMP(3), updated_at = UTC_TIMESTAMP(3)
+         WHERE owner_id = ? AND external_id = ?`,
+        [ownerId, externalId]
+    );
+    if (result.affectedRows === 0) return null;
+
+    return findCard(conn, ownerId, externalId);
 };
 
 /** Open cards that are not snoozed past `now`, oldest first. */
@@ -242,6 +300,9 @@ module.exports = {
     getZone,
     setZone,
     upsertCard,
+    createJustinCard,
+    updateJustinCard,
+    closeCard,
     findCard,
     listOpenCards,
     snoozeCard,

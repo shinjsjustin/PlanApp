@@ -2,6 +2,8 @@
 
 const { useTransaction, createTestUser } = require('../helpers/db');
 const tagsRepo = require('../../src/db/repositories/reminderTagsRepo');
+const cardTagsRepo = require('../../src/db/repositories/waitingCardTagsRepo');
+const waitingRepo = require('../../src/db/repositories/waitingRepo');
 const remindersRepo = require('../../src/db/repositories/remindersRepo');
 
 const getConn = useTransaction();
@@ -112,5 +114,19 @@ describe('reminderTagsRepo', () => {
 
         expect(rows.map((r) => [r.title, r.tags.length])).toEqual([['A', 2], ['B', 0]]);
         expect(tagQueries).toHaveLength(1);
+    });
+
+    it('removeOrphans keeps a tag that only a waiting card uses', async () => {
+        const conn = getConn();
+        const ownerId = await createTestUser(conn);
+        const card = await waitingRepo.createJustinCard(conn, ownerId, { title: 'Card' });
+        const used = await tagsRepo.findOrCreate(conn, ownerId, 'Used');
+        await tagsRepo.findOrCreate(conn, ownerId, 'Orphan');
+        await cardTagsRepo.link(conn, card.id, used.id);
+
+        await tagsRepo.removeOrphans(conn, ownerId);
+
+        const [rows] = await conn.execute('SELECT name FROM reminder_tags WHERE owner_id = ?', [ownerId]);
+        expect(rows.map((r) => r.name)).toEqual(['Used']);
     });
 });
