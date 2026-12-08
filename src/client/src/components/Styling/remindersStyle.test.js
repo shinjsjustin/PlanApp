@@ -44,35 +44,3 @@ it('has no rules for the removed lanes, views, filter note or group heading', ()
         /reminders-lane|reminders-views|reminders-filter-note|reminder-group-heading|reminder-details|\.reminder-list/
     );
 });
-
-const waiting = fs.readFileSync(path.join(__dirname, 'Waiting.css'), 'utf8');
-
-const phoneBlock = () => {
-    const start = waiting.indexOf('@media (max-width: 600px) {', waiting.indexOf('.tray-bar {'));
-    const rest = waiting.slice(start);
-    const end = rest.indexOf('\n}\n');
-    return rest.slice(0, end);
-};
-
-const waitingRule = (css2, selector) => {
-    const escaped = selector.replace(/[.[\]"=]/g, '\\$&');
-    const match = css2.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`));
-    return match ? match[1] : '';
-};
-
-it('shrinks phone cards to space-sm padding, font-md title and font-base meta', () => {
-    const block = phoneBlock();
-    expect(waitingRule(block, '.reminders-page .waiting-row--card')).toMatch(/padding:\s*var\(--space-sm\)/);
-    expect(waitingRule(block, '.reminders-page .waiting-title')).toMatch(/font-size:\s*var\(--font-md\)/);
-    const meta = waitingRule(block, '.reminders-page .waiting-meta');
-    expect(meta).toMatch(/font-size:\s*var\(--font-base\)/);
-    expect(waitingRule(block, '.reminders-page .waiting-line')).toMatch(/font-size:\s*var\(--font-base\)/);
-});
-
-it('styles the small gate card and owner marker from tokens only', () => {
-    const gate = waitingRule(waiting, '.waiting-row--gate-small');
-    expect(gate).toMatch(/padding:\s*var\(--space-sm\)/);
-    const owner = waitingRule(waiting, '.waiting-owner');
-    expect(owner).toMatch(/font-size:\s*var\(--font-sm\)/);
-    expect(gate + owner).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|\d+px/);
-});

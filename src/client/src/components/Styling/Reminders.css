@@ -313,14 +313,32 @@
     font-weight: bold;
 }
 
-/* Phone header: heading, ... menu and filled + New stay on one line. */
+/* Search label: light text on the dark page, input below it. */
+.reminders-page .places-header > label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    flex: 0 1 280px;
+    min-width: 0;
+    color: var(--text-glow);
+    font-size: var(--font-base);
+    font-weight: bold;
+}
+
+.reminders-page .places-header h1 {
+    flex-shrink: 0;
+}
+
+/* Phone header: heading, ... menu and filled + New stay on one line;
+   Search drops to its own full-width row below them. */
 @media (max-width: 699px) {
     .reminders-page .places-header {
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
     }
 
-    .reminders-page .places-header h1 {
-        min-width: 0;
+    .reminders-page .places-header > label {
+        order: 1;
+        flex: 1 1 100%;
     }
 
     .reminders-page .reminders-new {
