@@ -296,11 +296,49 @@ const ownersWithDueTray = async (conn, cutoff) => {
     return rows.map((row) => row.owner_id);
 };
 
+const OPEN_UNMOVED = `FROM reminders r
+         WHERE r.owner_id = ? AND r.status = 'open'
+            AND NOT EXISTS (SELECT 1 FROM waiting_cards c WHERE c.source_reminder_id = r.id)`;
+
+/** How many of the owner's open reminders have no card yet. */
+const countUnmovedReminders = async (conn, ownerId) => {
+    const [rows] = await conn.execute(`SELECT COUNT(*) AS n ${OPEN_UNMOVED}`, [ownerId]);
+
+    return rows[0].n;
+};
+
+/**
+ * Copies the owner's open reminders to justin cards r-<id>, with their tags. Reminders are only read.
+ * The unique source_reminder_id makes a rerun add nothing. Returns the counts of cards and links added.
+ */
+const copyOpenReminders = async (conn, ownerId) => {
+    const [cards] = await conn.execute(
+        `INSERT IGNORE INTO waiting_cards (owner_id, external_id, source_reminder_id, title, due_date, due_time,
+            time_zone, alert_at, place_id, location_trigger, snoozed_until, weight, status, card_owner,
+            updated_by, created_at, updated_at)
+         SELECT r.owner_id, CONCAT('r-', r.id), r.id, r.title, r.due_date, r.due_time, r.time_zone, r.alert_at,
+            r.place_id, r.location_trigger, r.snoozed_until, 'whenever', 'open', 'justin', 'justin',
+            UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)
+         ${OPEN_UNMOVED}`,
+        [ownerId]
+    );
+    const [tags] = await conn.execute(
+        `INSERT IGNORE INTO waiting_card_tags (card_id, tag_id)
+         SELECT c.id, l.tag_id FROM reminder_tag_links l
+         JOIN waiting_cards c ON c.source_reminder_id = l.reminder_id AND c.owner_id = ?`,
+        [ownerId]
+    );
+
+    return { cards: cards.affectedRows, tags: tags.affectedRows };
+};
+
 module.exports = {
     getZone,
     setZone,
     upsertCard,
     createJustinCard,
+    countUnmovedReminders,
+    copyOpenReminders,
     updateJustinCard,
     closeCard,
     findCard,

@@ -283,3 +283,14 @@ Errors answer `{ "success": false, "data": null, "error": "<message>" }`.
 | 409 | `gate_closed`: the gate is closed or past its close time unheld; card not open; line already sent; tray empty |
 | 422 | `closesAt must be in the future` |
 | 500 | server fault, with a generic message |
+
+## Moving reminders to cards
+
+Open reminders become Justin's own cards once, so the Reminders page can be retired later. Run it from the repo root against the database in `.env`:
+
+```bash
+node scripts/moveRemindersToCards.js --owner 1           # dry run: prints { "applied": false, "wouldMove": N }
+node scripts/moveRemindersToCards.js --owner 1 --apply   # copies, prints { "applied": true, "cards": N, "tags": M }
+```
+
+Each open reminder becomes a `justin` card `r-<reminder id>` with its title, date, time, zone, alert, place, trigger, snooze and tags; done and dismissed reminders are skipped. The move is safe to rerun: reminders already copied add nothing. It never deletes or changes reminders or their tag links.
