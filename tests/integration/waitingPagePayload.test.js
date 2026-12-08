@@ -3,6 +3,7 @@
 const request = require('supertest');
 
 const app = require('../../src/server');
+const placesRepo = require('../../src/db/repositories/placesRepo');
 const { useTransaction, createTestUser } = require('../helpers/db');
 const { authHeaderFor } = require('../helpers/auth');
 
@@ -114,5 +115,30 @@ describe('POST /api/waiting with the page payloads', () => {
 
         expect(first.status).toBe(201);
         expect(second.status).toBe(409);
+    });
+
+    test('create with the full page body answers 201 with owner justin', async () => {
+        const userId = await createTestUser(getConn());
+        const place = await placesRepo.create(getConn(), { ownerId: userId, name: 'Home' });
+
+        const response = await post(userId, '/cards', {
+            title: 'Water plants',
+            dueDate: '2026-12-10',
+            dueTime: '18:00',
+            placeId: place.id,
+            trigger: 'arrive',
+            tags: ['Home'],
+        });
+
+        expect(response.status).toBe(201);
+        expect(response.body.data.card).toMatchObject({
+            owner: 'justin',
+            title: 'Water plants',
+            dueDate: '2026-12-10',
+            dueTime: '18:00',
+            placeId: place.id,
+            trigger: 'arrive',
+            tags: [expect.objectContaining({ name: 'Home' })],
+        });
     });
 });

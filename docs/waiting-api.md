@@ -24,12 +24,25 @@ Every write may send `X-Actor: bourne` or `X-Actor: justin`. It says who made th
   "snoozedUntil": null,
   "createdAt": "2026-11-01T09:00:00.000Z",
   "updatedAt": "2026-11-01T09:00:00.000Z",
-  "updatedBy": "bourne"
+  "updatedBy": "bourne",
+  "owner": "bourne",
+  "dueDate": null,
+  "dueTime": null,
+  "timeZone": null,
+  "placeId": null,
+  "trigger": "none",
+  "tags": []
 }
 ```
 
 | Field | Meaning |
 | ----- | ------- |
+| `owner` | `bourne` for cards Bourne puts in front of Justin, `justin` for Justin's own cards |
+| `dueDate`, `dueTime` | `YYYY-MM-DD` and `HH:MM` in `timeZone`, or `null`; a time needs a date |
+| `timeZone` | Justin's zone when a justin card was created, else `null` |
+| `placeId` | one of Justin's places, or `null` |
+| `trigger` | `none`, `arrive` or `leave` |
+| `tags` | `[{ "id", "name" }]` sorted by name; the tags are the ones used by reminders, one set per user, names matched ignoring case |
 | `title` | trimmed, 1 to 150 characters |
 | `body` | up to 2000 characters, or `null` |
 | `area` | up to 60 characters, or `null` |
@@ -126,9 +139,31 @@ Answers `{ "id": "venue", "deleted": true }`; 404 when there is no such card.
 curl -s -X DELETE https://planapp.example.com/api/waiting/cards/venue -H "Authorization: Bearer $TOKEN"
 ```
 
+### POST /api/waiting/cards
+
+Justin's own card. Body `{ title, dueDate?, dueTime?, placeId?, trigger?, tags? }`; `title` is 1 to 500 characters, `tags` is a list of names up to 32 characters. The card is `owner: "justin"` with the zone from `PUT /settings` (default `America/Los_Angeles`); tags are found or created by name. Answers 201 `{ "card": ... }`. A `placeId` that is not Justin's is 403.
+
+```bash
+curl -s -X POST https://planapp.example.com/api/waiting/cards -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Water plants","dueDate":"2026-12-10","dueTime":"18:00","trigger":"arrive","tags":["Home"]}'
+```
+
+### PATCH /api/waiting/cards/:id
+
+Justin cards only. Body with any of `title`, `dueDate`, `dueTime`, `placeId`, `trigger`, `tags`; `null` clears a date, time or place. `tags` replaces the card's tags, and tags nothing uses any more are deleted. Answers `{ "card": ... }`. 404 for no such card, 409 for a Bourne card.
+
+### POST /api/waiting/cards/:id/tags
+
+Justin cards only. Body `{ "name": "Home" }`. Answers `{ "card": ... }`: 201 when the tag was added, 200 when the card already had it. 404 or 409 as for PATCH.
+
+### DELETE /api/waiting/cards/:id/tags/:tagId
+
+Justin cards only. Removes the tag from the card and deletes it if nothing else uses it. Answers `{ "card": ... }`; 404 when the card does not have that tag.
+
 ### POST /api/waiting/cards/:id/done
 
-Empty body `{}`. Puts a `Done:` line in the tray and takes the card off the list. Answers `{ "trayLine": ... }`. 409 when the card is not open.
+Empty body `{}`. On a Bourne card it puts a `Done:` line in the tray and takes the card off the list; answers `{ "trayLine": ... }`. On a justin card it closes the card quietly: no tray line, nothing in the tray, batches or `/feed`; answers `{ "card": ... }` with `status: "done"`. 409 when the card is not open.
 
 ```bash
 curl -s -X POST https://planapp.example.com/api/waiting/cards/venue/done -H "Authorization: Bearer $TOKEN" \
@@ -137,7 +172,7 @@ curl -s -X POST https://planapp.example.com/api/waiting/cards/venue/done -H "Aut
 
 ### POST /api/waiting/cards/:id/reply
 
-Body `{ "text": "Yes please" }`, 1 to 2000 characters. Same as done, with a `Reply on` line. Answers `{ "trayLine": ... }`.
+Body `{ "text": "Yes please" }`, 1 to 2000 characters. Same as done, with a `Reply on` line. Answers `{ "trayLine": ... }`. A justin card takes no reply: 409 `Justin cards take no reply`.
 
 ```bash
 curl -s -X POST https://planapp.example.com/api/waiting/cards/venue/reply -H "Authorization: Bearer $TOKEN" \

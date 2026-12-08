@@ -4,6 +4,7 @@ const request = require('supertest');
 
 const app = require('../../src/server');
 const gatesRepo = require('../../src/db/repositories/gatesRepo');
+const placesRepo = require('../../src/db/repositories/placesRepo');
 const { useTransaction, createTestUser } = require('../helpers/db');
 const { authHeaderFor } = require('../helpers/auth');
 
@@ -309,5 +310,146 @@ describe('GET /api/waiting/feed and POST /batches/:id/received', () => {
         expect((await call('post', userId, `/batches/${batch.id}/received`, { body: {} })).status).toBe(404);
         expect((await call('post', userId, '/batches/x/received', { body: {} })).status).toBe(400);
         expect((await call('get', otherId, '/feed')).body.data.batches[0].receivedAt).toBeNull();
+    });
+});
+
+describe('Justin cards', () => {
+    const create = (userId, body = { title: 'Call mom' }) => call('post', userId, '/cards', { body });
+
+    test('create answers 201 with owner justin, the saved zone and tags linked by name', async () => {
+        const userId = await createTestUser(getConn());
+        await call('put', userId, '/settings', { body: { timeZone: 'Asia/Seoul' } });
+
+        const response = await create(userId, { title: 'Call mom', tags: ['Family', 'family', 'Phone'] });
+
+        expect(response.status).toBe(201);
+        expect(response.body.data.card).toMatchObject({
+            owner: 'justin',
+            title: 'Call mom',
+            status: 'open',
+            timeZone: 'Asia/Seoul',
+            tags: [{ id: expect.any(Number), name: 'Family' }, { id: expect.any(Number), name: 'Phone' }],
+        });
+    });
+
+    test('create without a saved zone uses the default zone; an unknown field is 400', async () => {
+        const userId = await createTestUser(getConn());
+
+        expect((await create(userId)).body.data.card.timeZone).toBe('America/Los_Angeles');
+        expect((await create(userId, { title: 'x', weight: 'urgent' })).status).toBe(400);
+    });
+
+    test('create with another owner place is 403', async () => {
+        const userId = await createTestUser(getConn());
+        const strangerId = await createTestUser(getConn());
+        const place = await placesRepo.create(getConn(), { ownerId: strangerId, name: 'Theirs' });
+
+        expect((await create(userId, { title: 'x', placeId: place.id })).status).toBe(403);
+    });
+
+    test('GET lists owner and tags on every card', async () => {
+        const userId = await createTestUser(getConn());
+        await putCard(userId, 'venue');
+        await create(userId, { title: 'Call mom', tags: ['Family'] });
+
+        const cards = (await getAll(userId)).body.data.cards;
+
+        expect(cards).toEqual([
+            expect.objectContaining({ id: 'venue', owner: 'bourne', tags: [] }),
+            expect.objectContaining({ title: 'Call mom', owner: 'justin', tags: [expect.objectContaining({ name: 'Family' })] }),
+        ]);
+    });
+
+    test('patch changes fields, replaces tags and drops orphaned tags', async () => {
+        const userId = await createTestUser(getConn());
+        const id = (await create(userId, { title: 'Call mom', tags: ['Old'] })).body.data.card.id;
+
+        const response = await call('patch', userId, `/cards/${id}`, {
+            body: { title: 'Call dad', dueDate: '2026-12-10', dueTime: '09:30', tags: ['New'] },
+        });
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.card).toMatchObject({
+            title: 'Call dad',
+            dueDate: '2026-12-10',
+            dueTime: '09:30',
+            tags: [expect.objectContaining({ name: 'New' })],
+        });
+        const [rows] = await getConn().execute('SELECT name FROM reminder_tags WHERE owner_id = ?', [userId]);
+        expect(rows).toEqual([{ name: 'New' }]);
+    });
+
+    test('patch is 404 for a missing card and 409 for a bourne card', async () => {
+        const userId = await createTestUser(getConn());
+        await putCard(userId, 'venue');
+
+        expect((await call('patch', userId, '/cards/j-0', { body: { title: 'x' } })).status).toBe(404);
+        expect((await call('patch', userId, '/cards/venue', { body: { title: 'x' } })).status).toBe(409);
+    });
+
+    test('done closes a justin card quietly: 200, no tray line, feed and tray stay empty', async () => {
+        const userId = await createTestUser(getConn());
+        const id = (await create(userId)).body.data.card.id;
+
+        const response = await markDone(userId, id);
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.card).toMatchObject({ id, status: 'done' });
+        expect(response.body.data.trayLine).toBeUndefined();
+        const all = (await getAll(userId)).body.data;
+        expect(all.cards).toEqual([]);
+        expect(all.tray.lines).toEqual([]);
+        expect((await call('get', userId, '/feed')).body.data).toMatchObject({ events: [], batches: [] });
+        expect((await markDone(userId, id)).status).toBe(409);
+    });
+
+    test('reply on a justin card is 409', async () => {
+        const userId = await createTestUser(getConn());
+        const id = (await create(userId)).body.data.card.id;
+
+        const response = await call('post', userId, `/cards/${id}/reply`, { body: { text: 'hi' } });
+
+        expect(response.status).toBe(409);
+        expect(response.body.error).toBe('Justin cards take no reply');
+    });
+
+    test('bourne PUT, reply and DELETE still work', async () => {
+        const userId = await createTestUser(getConn());
+
+        expect((await putCard(userId, 'venue')).status).toBe(201);
+        expect((await putCard(userId, 'venue')).status).toBe(200);
+        expect((await call('post', userId, '/cards/venue/reply', { body: { text: 'ok' } })).body.data.trayLine.kind).toBe('reply');
+        expect((await call('delete', userId, '/cards/venue')).status).toBe(200);
+    });
+
+    test('tag add links by name, repeats are 200, and delete unlinks and drops the orphan', async () => {
+        const userId = await createTestUser(getConn());
+        const id = (await create(userId)).body.data.card.id;
+
+        const added = await call('post', userId, `/cards/${id}/tags`, { body: { name: 'Errands' } });
+        const again = await call('post', userId, `/cards/${id}/tags`, { body: { name: 'errands' } });
+
+        expect(added.status).toBe(201);
+        expect(again.status).toBe(200);
+        expect(added.body.data.card.tags).toEqual([expect.objectContaining({ name: 'Errands' })]);
+        const tagId = added.body.data.card.tags[0].id;
+
+        const removed = await call('delete', userId, `/cards/${id}/tags/${tagId}`);
+
+        expect(removed.status).toBe(200);
+        expect(removed.body.data.card.tags).toEqual([]);
+        expect((await call('delete', userId, `/cards/${id}/tags/${tagId}`)).status).toBe(404);
+        const [rows] = await getConn().execute('SELECT id FROM reminder_tags WHERE owner_id = ?', [userId]);
+        expect(rows).toEqual([]);
+    });
+
+    test('tag routes are 409 on a bourne card and 404 on another owner card', async () => {
+        const userId = await createTestUser(getConn());
+        const otherId = await createTestUser(getConn());
+        await putCard(userId, 'venue');
+        const theirs = (await create(otherId)).body.data.card.id;
+
+        expect((await call('post', userId, '/cards/venue/tags', { body: { name: 'a' } })).status).toBe(409);
+        expect((await call('post', userId, `/cards/${theirs}/tags`, { body: { name: 'a' } })).status).toBe(404);
     });
 });
