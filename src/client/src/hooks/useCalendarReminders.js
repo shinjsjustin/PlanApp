@@ -5,13 +5,13 @@ import { groupRemindersByDate } from '../lib/calendarReminders';
 
 const GENERIC_FAILURE = 'Something went wrong. Please try again.';
 
-// One shared empty list, so every date without reminders hands back the same array.
+// One shared empty list, so every date without cards hands back the same array.
 const EMPTY_BLOCKS = [];
 const NO_REMINDERS = [];
 
-// Anything that is not an object holding a `reminders` array counts as none.
-const readReminders = (payload) =>
-    Array.isArray(payload?.reminders) ? payload.reminders : NO_REMINDERS;
+// Anything that is not an object holding a `cards` array counts as none.
+const readCards = (payload) =>
+    Array.isArray(payload?.cards) ? payload.cards : NO_REMINDERS;
 
 const useCalendarReminders = () => {
     const [reminders, setReminders] = useState(NO_REMINDERS);
@@ -19,7 +19,7 @@ const useCalendarReminders = () => {
 
     const reload = useCallback(async () => {
         try {
-            setReminders(readReminders(await api.get('/reminders?status=open')));
+            setReminders(readCards(await api.get('/waiting')));
             setLoadError(null);
         } catch (err) {
             console.error('[calendar reminders] load failed', err);

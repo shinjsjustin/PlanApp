@@ -30,19 +30,19 @@ afterEach(() => {
     jest.restoreAllMocks();
 });
 
-test('GETs open reminders once and returns blocks for a date', async () => {
+test('GETs waiting cards once and returns blocks for a date', async () => {
     const { result } = await renderLoaded({
-        reminders: [reminder(1, '2026-10-22', '09:30'), reminder(2, '2026-10-22', null)],
+        cards: [reminder(1, '2026-10-22', '09:30'), reminder(2, '2026-10-22', null)],
     });
 
-    expect(api.get).toHaveBeenCalledWith('/reminders?status=open');
+    expect(api.get).toHaveBeenCalledWith('/waiting');
     expect(result.current.remindersForDate('2026-10-22')).toEqual([
         { id: 1, title: 'r1', startMinutes: 570, priority: 'low' },
     ]);
 });
 
 test('returns one shared empty array for dates with none, and stable arrays otherwise', async () => {
-    const { result, rerender } = await renderLoaded({ reminders: [reminder(1, '2026-10-22', '09:30')] });
+    const { result, rerender } = await renderLoaded({ cards: [reminder(1, '2026-10-22', '09:30')] });
 
     expect(result.current.remindersForDate('2026-01-01')).toEqual([]);
     expect(result.current.remindersForDate('2026-01-01')).toBe(result.current.remindersForDate('2026-01-02'));
@@ -57,8 +57,9 @@ test.each([
     ['an array', []],
     ['a string', 'nope'],
     ['null', null],
-    ['an object without reminders', {}],
-    ['reminders not an array', { reminders: 'x' }],
+    ['an object without cards', {}],
+    ['cards not an array', { cards: 'x' }],
+    ['the old reminders shape', { reminders: [reminder(1, '2026-10-22', '09:30')] }],
 ])('counts %s as no reminders', async (_name, answer) => {
     const { result } = await renderLoaded(answer);
 
@@ -73,7 +74,7 @@ test('a failed load sets loadError and reload retries', async () => {
     await waitFor(() => expect(result.current.loadError).toBe('offline'));
     expect(result.current.remindersForDate('2026-10-22')).toEqual([]);
 
-    api.get.mockResolvedValueOnce({ reminders: [reminder(1, '2026-10-22', '10:00')] });
+    api.get.mockResolvedValueOnce({ cards: [reminder(1, '2026-10-22', '10:00')] });
     await act(async () => {
         await result.current.reload();
     });

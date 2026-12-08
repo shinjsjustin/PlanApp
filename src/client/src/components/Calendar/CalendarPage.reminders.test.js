@@ -20,7 +20,7 @@ const renderPage = () => render(<CalendarPage />, { wrapper: MemoryRouter });
 beforeEach(() => {
     jest.clearAllMocks();
     remindersAnswer = {
-        reminders: [
+        cards: [
             { id: 5, title: 'Call the dentist', dueDate: '2026-10-15', dueTime: '09:00', priority: 'normal' },
             { id: 6, title: 'Dateless', dueDate: null, dueTime: '10:00', priority: 'normal' },
         ],
@@ -28,7 +28,7 @@ beforeEach(() => {
     api.get.mockImplementation((path) => {
         if (path === '/calendar/notes') return Promise.resolve({ notes: [] });
         if (path === '/calendar') return Promise.resolve({ days, items: [] });
-        if (path === '/reminders?status=open') {
+        if (path === '/waiting') {
             return remindersAnswer instanceof Error
                 ? Promise.reject(remindersAnswer)
                 : Promise.resolve(remindersAnswer);
@@ -66,11 +66,11 @@ describe('CalendarPage reminders', () => {
         const notice = await screen.findByText('Boom');
         expect(notice.closest('[role="status"]')).toHaveClass('calendar-events-notice');
 
-        remindersAnswer = { reminders: [] };
-        const callsBefore = api.get.mock.calls.filter(([p]) => p === '/reminders?status=open').length;
+        remindersAnswer = { cards: [] };
+        const callsBefore = api.get.mock.calls.filter(([p]) => p === '/waiting').length;
         await userEvent.click(screen.getByRole('button', { name: 'Retry reminders' }));
 
         await waitFor(() => expect(screen.queryByText('Boom')).not.toBeInTheDocument());
-        expect(api.get.mock.calls.filter(([p]) => p === '/reminders?status=open')).toHaveLength(callsBefore + 1);
+        expect(api.get.mock.calls.filter(([p]) => p === '/waiting')).toHaveLength(callsBefore + 1);
     });
 });

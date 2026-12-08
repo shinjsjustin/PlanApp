@@ -28,6 +28,12 @@ describe('groupRemindersByDate', () => {
         ]);
     });
 
+    test('uses priority normal when a card has none', () => {
+        const map = groupRemindersByDate([{ id: 'c1', title: 'x', dueDate: '2026-10-22', dueTime: '10:00' }]);
+
+        expect(map.get('2026-10-22')).toEqual([{ id: 'c1', title: 'x', startMinutes: 600, priority: 'normal' }]);
+    });
+
     test('skips reminders missing dueDate or dueTime', () => {
         const map = groupRemindersByDate([
             { id: 1, title: 'x', dueDate: '2026-10-22', dueTime: null, priority: 'low' },
