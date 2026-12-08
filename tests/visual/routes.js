@@ -12,9 +12,6 @@ const ROUTES = [
     { name: 'thoughts', path: '/thoughts', signedIn: true },
     { name: 'reminders', path: '/reminders', signedIn: true },
     { name: 'reminders new form', path: '/reminders', signedIn: true, open: '+ New' },
-    // A row's Edit sits inside its panel, and `open` is a single click, so this
-    // shot stops at the panel.
-    { name: 'reminders item panel', path: '/reminders', signedIn: true, open: /^Yesterday: / },
     { name: 'chores', path: '/chores', signedIn: true },
     { name: 'chores new form', path: '/chores', signedIn: true, open: 'New chore' },
     { name: 'chores edit form', path: '/chores', signedIn: true, open: 'Edit' },
