@@ -7,7 +7,7 @@ const MORNING_TIME = '08:00:00';
 
 const withSeconds = (time) => (time.length === 5 ? `${time}:00` : time);
 
-// The moment a reminder should alert: explicit alert, else its due time, else the morning of its due date.
+// The moment a card should alert: explicit alert, else its due time, else the morning of its due date.
 const alertInstant = ({ alertAt, dueDate, dueTime, timeZone }) => {
     if (alertAt) return alertAt;
     if (!dueDate) return null;
@@ -17,11 +17,11 @@ const alertInstant = ({ alertAt, dueDate, dueTime, timeZone }) => {
 const inWindow = (instant, now) => instant > now - LOOKBACK_MS && instant <= now;
 
 const send = (row, kind, dueAt, body) => ({
-    reminderId: row.id,
+    rowId: row.id,
     ownerId: row.ownerId,
     kind,
     dueAt,
-    payload: { title: row.title, body, url: `/reminders?open=${row.id}` },
+    payload: { title: row.title, body, url: '/reminders' },
 });
 
 const timeSend = (row, now) => {
@@ -39,7 +39,6 @@ const snoozeSend = (row, now) => {
 
 const dueSends = (rows, now) =>
     rows
-        .filter((row) => row.status === 'open')
         .flatMap((row) => [timeSend(row, now), snoozeSend(row, now)])
         .filter(Boolean);
 

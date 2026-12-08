@@ -8,7 +8,7 @@ jest.mock('../../src/lib/push/sendPush', () => {
 
 const webPush = require('../../src/lib/push/webPush');
 const sendPush = require('../../src/lib/push/sendPush');
-const remindersRepo = require('../../src/db/repositories/remindersRepo');
+const waitingRepo = require('../../src/db/repositories/waitingRepo');
 const subsRepo = require('../../src/db/repositories/pushSubscriptionsRepo');
 const sendsRepo = require('../../src/db/repositories/pushSendsRepo');
 const { runOnce, startScheduler } = require('../../src/lib/push/scheduler');
@@ -30,20 +30,26 @@ afterAll(() => {
     process.env = savedEnv;
 });
 
+const sqlInstant = (date) => date.toISOString().slice(0, 19).replace('T', ' ');
+
 // created_at is backdated so the fixed NOW is after creation.
-const setup = async (fields) => {
+const setup = async ({ alertAt, snoozedUntil, cardOwner = 'justin', status = 'open', ...fields } = {}) => {
     const conn = getConn();
     const ownerId = await createTestUser(conn);
     await subsRepo.save(conn, { ownerId, endpoint: `https://push.example.com/${ownerId}`, p256dh: 'p', auth: 'a' });
-    const reminder = await remindersRepo.create(conn, { ownerId, title: 'Call mom', timeZone: 'UTC', ...fields });
-    await conn.execute("UPDATE reminders SET created_at = '2020-01-01 00:00:00' WHERE id = ?", [reminder.id]);
+    const card = await waitingRepo.createJustinCard(conn, ownerId, { title: 'Call mom', timeZone: 'UTC', ...fields });
+    await conn.execute(
+        'UPDATE waiting_cards SET created_at = ?, card_owner = ?, status = ?, alert_at = ?, snoozed_until = ? WHERE id = ?',
+        ['2020-01-01 00:00:00', cardOwner, status, alertAt ? sqlInstant(alertAt) : null,
+            snoozedUntil ? sqlInstant(snoozedUntil) : null, card.id]
+    );
 
-    return { conn, ownerId, reminder };
+    return { conn, ownerId, card };
 };
 
 describe('runOnce', () => {
-    test('pushes a due alert to the owner and claims it', async () => {
-        const { reminder } = await setup({ alertAt: ago(HOUR) });
+    test('pushes a due alert on a justin card to the owner and claims it', async () => {
+        const { card } = await setup({ alertAt: ago(HOUR) });
 
         const result = await runOnce({ now: NOW });
 
@@ -52,9 +58,9 @@ describe('runOnce', () => {
         expect(webPush.sendNotification.mock.calls[0][1]).toEqual({
             title: 'Call mom',
             body: 'Reminder due',
-            url: `/reminders?open=${reminder.id}`,
+            url: '/reminders',
         });
-        const [rows] = await getConn().execute('SELECT kind FROM push_sends WHERE reminder_id = ?', [reminder.id]);
+        const [rows] = await getConn().execute('SELECT kind FROM waiting_push_sends WHERE card_id = ?', [card.id]);
         expect(rows).toEqual([{ kind: 'time' }]);
     });
 
@@ -69,31 +75,21 @@ describe('runOnce', () => {
     });
 
     test('pushes again when the alert time changes', async () => {
-        const { conn, reminder } = await setup({ alertAt: ago(2 * HOUR) });
+        const { conn, card } = await setup({ alertAt: ago(2 * HOUR) });
         await runOnce({ now: NOW });
 
-        await remindersRepo.update(conn, reminder.id, { alertAt: ago(HOUR) });
-        await runOnce({ now: NOW });
-
-        expect(webPush.sendNotification).toHaveBeenCalledTimes(2);
-    });
-
-    test('pushes a new repeat row', async () => {
-        const { conn, ownerId, reminder } = await setup({ alertAt: ago(HOUR) });
-        await runOnce({ now: NOW });
-
-        const next = await remindersRepo.create(conn, {
-            ownerId, title: 'Call mom', timeZone: 'UTC', alertAt: ago(HOUR), repeatedFromId: reminder.id,
-        });
-        await conn.execute("UPDATE reminders SET created_at = '2020-01-01 00:00:00' WHERE id = ?", [next.id]);
+        await conn.execute('UPDATE waiting_cards SET alert_at = ? WHERE id = ?', [sqlInstant(ago(HOUR)), card.id]);
         await runOnce({ now: NOW });
 
         expect(webPush.sendNotification).toHaveBeenCalledTimes(2);
     });
 
-    test.each(['done', 'dismissed'])('sends nothing for a %s reminder', async (status) => {
-        const { conn, reminder } = await setup({ alertAt: ago(HOUR) });
-        await remindersRepo.update(conn, reminder.id, { status });
+    test.each([
+        ['a bourne card', { cardOwner: 'bourne' }],
+        ['a done card', { status: 'done' }],
+        ['a tray card', { status: 'tray' }],
+    ])('sends nothing for %s', async (_name, fields) => {
+        await setup({ alertAt: ago(HOUR), ...fields });
 
         const result = await runOnce({ now: NOW });
 
@@ -101,23 +97,37 @@ describe('runOnce', () => {
         expect(webPush.sendNotification).not.toHaveBeenCalled();
     });
 
-    test('sends nothing while the reminder is still snoozed', async () => {
-        const { conn, reminder } = await setup({ alertAt: ago(2 * HOUR) });
-        await remindersRepo.update(conn, reminder.id, { snoozedUntil: new Date(NOW.getTime() + HOUR) });
+    test('sends nothing for an open reminder', async () => {
+        const { conn, ownerId } = await setup();
+        await conn.execute(
+            "INSERT INTO reminders (owner_id, title, status, time_zone, alert_at, created_at) VALUES (?, 'Old', 'open', 'UTC', ?, '2020-01-01 00:00:00')",
+            [ownerId, sqlInstant(ago(HOUR))]
+        );
+
+        const result = await runOnce({ now: NOW });
+
+        expect(result).toEqual({ claimed: 0, sent: 0, failed: 0 });
+        expect(webPush.sendNotification).not.toHaveBeenCalled();
+    });
+
+    test('sends nothing while the card is still snoozed', async () => {
+        await setup({ alertAt: ago(2 * HOUR), snoozedUntil: new Date(NOW.getTime() + HOUR) });
 
         await runOnce({ now: NOW });
 
         expect(webPush.sendNotification).not.toHaveBeenCalled();
     });
 
-    test('pushes when a snooze has ended', async () => {
-        const { conn, reminder } = await setup({ alertAt: ago(3 * HOUR) });
-        await remindersRepo.update(conn, reminder.id, { snoozedUntil: ago(HOUR) });
+    test('pushes Snooze ended once when a snooze has ended', async () => {
+        const { card } = await setup({ alertAt: ago(3 * HOUR), snoozedUntil: ago(HOUR) });
 
+        await runOnce({ now: NOW });
         await runOnce({ now: NOW });
 
         expect(webPush.sendNotification).toHaveBeenCalledTimes(1);
         expect(webPush.sendNotification.mock.calls[0][1].body).toBe('Snooze ended');
+        const [rows] = await getConn().execute('SELECT kind FROM waiting_push_sends WHERE card_id = ?', [card.id]);
+        expect(rows).toEqual([{ kind: 'snooze' }]);
     });
 
     test('sends a push missed 23 hours ago but not one from 25 hours ago', async () => {
@@ -129,7 +139,7 @@ describe('runOnce', () => {
         expect(result).toEqual({ claimed: 1, sent: 1, failed: 0 });
     });
 
-    test('uses the due date and time in the reminder zone', async () => {
+    test('uses the due date and time in the card zone', async () => {
         await setup({ dueDate: '2026-06-15', dueTime: '10:00:00', timeZone: 'America/Los_Angeles' });
 
         const result = await runOnce({ now: NOW });
@@ -165,7 +175,7 @@ describe('runOnce', () => {
             expect(error).toHaveBeenCalledTimes(1);
             expect(error.mock.calls[0].some((arg) => String(arg).includes('boom'))).toBe(true);
             const logged = error.mock.calls[0].join(' ');
-            expect([a.reminder.id, b.reminder.id].some((id) => logged.includes(`reminder ${id}`))).toBe(true);
+            expect([a.card.id, b.card.id].some((id) => logged.includes(`card ${id}`))).toBe(true);
 
             const second = await runOnce({ now: NOW });
             expect(second).toEqual({ claimed: 0, sent: 0, failed: 0 });
@@ -174,14 +184,14 @@ describe('runOnce', () => {
     });
 });
 
-describe('pushSendsRepo.claim', () => {
+describe('pushSendsRepo.claimCard', () => {
     test('returns true the first time and false for the same send again', async () => {
-        const { conn, reminder } = await setup({ alertAt: ago(HOUR) });
-        const send = { reminderId: reminder.id, kind: 'time', dueAt: ago(HOUR) };
+        const { conn, card } = await setup({ alertAt: ago(HOUR) });
+        const send = { cardId: card.id, kind: 'time', dueAt: ago(HOUR) };
 
-        expect(await sendsRepo.claim(conn, send)).toBe(true);
-        expect(await sendsRepo.claim(conn, send)).toBe(false);
-        expect(await sendsRepo.claim(conn, { ...send, kind: 'snooze' })).toBe(true);
+        expect(await sendsRepo.claimCard(conn, send)).toBe(true);
+        expect(await sendsRepo.claimCard(conn, send)).toBe(false);
+        expect(await sendsRepo.claimCard(conn, { ...send, kind: 'snooze' })).toBe(true);
     });
 });
 
@@ -191,7 +201,7 @@ describe('startScheduler', () => {
     test('runs every interval, logs errors, and stops', async () => {
         jest.useFakeTimers();
         const error = jest.spyOn(console, 'error').mockImplementation(() => {});
-        const listSpy = jest.spyOn(sendsRepo, 'listCandidates').mockRejectedValue(new Error('db down'));
+        const listSpy = jest.spyOn(sendsRepo, 'listCardCandidates').mockRejectedValue(new Error('db down'));
 
         const stop = startScheduler({ intervalMs: 1000 });
         await jest.advanceTimersByTimeAsync(2000);

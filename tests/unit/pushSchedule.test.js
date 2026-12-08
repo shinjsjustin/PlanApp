@@ -11,7 +11,6 @@ const row = (overrides = {}) => ({
     ownerId: 3,
     title: 'Pay rent',
     placeName: null,
-    status: 'open',
     dueDate: null,
     dueTime: null,
     timeZone: LA,
@@ -81,11 +80,11 @@ describe('dueSends', () => {
         const sends = dueSends([row({ dueDate: '2026-01-15', dueTime: '09:00:00' })], now);
         expect(sends).toEqual([
             {
-                reminderId: 7,
+                rowId: 7,
                 ownerId: 3,
                 kind: 'time',
                 dueAt: new Date('2026-01-15T17:00:00Z'),
-                payload: { title: 'Pay rent', body: 'Reminder due', url: '/reminders?open=7' },
+                payload: { title: 'Pay rent', body: 'Reminder due', url: '/reminders' },
             },
         ]);
     });
@@ -108,13 +107,6 @@ describe('dueSends', () => {
         const recent = row({ alertAt: new Date(now.getTime() - LOOKBACK_MS + 1) });
         expect(dueSends([old], now)).toHaveLength(0);
         expect(dueSends([recent], now)).toHaveLength(1);
-    });
-
-    test.each(['done', 'dismissed'])('never sends for %s reminders', (status) => {
-        const rows = [
-            row({ status, alertAt: new Date(now.getTime() - HOUR), snoozedUntil: new Date(now.getTime() - HOUR) }),
-        ];
-        expect(dueSends(rows, now)).toEqual([]);
     });
 
     test('skips a time send when snoozed until at or after the instant', () => {
@@ -142,11 +134,11 @@ describe('dueSends', () => {
         const sends = dueSends([row({ snoozedUntil })], now);
         expect(sends).toEqual([
             {
-                reminderId: 7,
+                rowId: 7,
                 ownerId: 3,
                 kind: 'snooze',
                 dueAt: snoozedUntil,
-                payload: { title: 'Pay rent', body: 'Snooze ended', url: '/reminders?open=7' },
+                payload: { title: 'Pay rent', body: 'Snooze ended', url: '/reminders' },
             },
         ]);
     });
@@ -159,7 +151,7 @@ describe('dueSends', () => {
         expect(at(-LOOKBACK_MS + 1)).toHaveLength(1);
     });
 
-    test('a reminder with a place still gets its time send', () => {
+    test('a card with a place still gets its time send', () => {
         const sends = dueSends([row({ placeName: 'Gym', dueDate: '2026-01-15', dueTime: '09:00:00' })], now);
         expect(sends.map((s) => s.kind)).toEqual(['time']);
     });

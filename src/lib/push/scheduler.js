@@ -14,7 +14,6 @@ const toScheduleRow = (row) => ({
     ownerId: row.owner_id,
     title: row.title,
     placeName: row.place_name,
-    status: row.status,
     dueDate: row.due_date,
     dueTime: row.due_time,
     timeZone: row.time_zone,
@@ -25,11 +24,11 @@ const toScheduleRow = (row) => ({
 
 /** Claims each due push before sending it, so overlapping runs and restarts never repeat one. */
 const runOnce = async ({ now = new Date() } = {}) => {
-    const rows = await withConnection((conn) => sendsRepo.listCandidates(conn));
+    const rows = await withConnection((conn) => sendsRepo.listCardCandidates(conn));
     const result = { claimed: 0, sent: 0, failed: 0 };
 
     for (const send of dueSends(rows.map(toScheduleRow), now)) {
-        const isClaimed = await withTransaction((conn) => sendsRepo.claim(conn, send));
+        const isClaimed = await withTransaction((conn) => sendsRepo.claimCard(conn, { cardId: send.rowId, kind: send.kind, dueAt: send.dueAt }));
         if (!isClaimed) continue;
 
         result.claimed += 1;
@@ -40,7 +39,7 @@ const runOnce = async ({ now = new Date() } = {}) => {
         } catch (err) {
             // The claim stays, so a failed send is lost on purpose rather than duplicated.
             result.failed += 1;
-            console.error(`Push send failed for reminder ${send.reminderId}`, err);
+            console.error(`Push send failed for card ${send.rowId}`, err);
         }
     }
 
