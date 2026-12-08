@@ -22,12 +22,32 @@ const cardAndGateCommon = [
 const TABLES = {
     waiting_settings: [owner, { name: 'time_zone', type: 'varchar(64)', nullable: false }],
     waiting_cards: [
-        ...cardAndGateCommon,
+        ...cardAndGateCommon.map((c) => (c.name === 'title' ? { ...c, type: 'varchar(500)' } : c)),
         { name: 'body', type: 'text', nullable: true },
         { name: 'link', type: 'varchar(500)', nullable: true },
         { name: 'weight', type: "enum('urgent','week','whenever')", nullable: false },
-        { name: 'status', type: "enum('open','tray','sent')", nullable: false },
+        { name: 'status', type: "enum('open','tray','sent','done')", nullable: false },
         { name: 'snoozed_until', type: INSTANT, nullable: true },
+        { name: 'card_owner', type: "enum('justin','bourne')", nullable: false },
+        { name: 'due_date', type: 'date', nullable: true },
+        { name: 'due_time', type: 'time', nullable: true },
+        { name: 'time_zone', type: 'varchar(64)', nullable: true },
+        { name: 'alert_at', type: INSTANT, nullable: true },
+        { name: 'place_id', type: 'int unsigned', nullable: true },
+        { name: 'location_trigger', type: "enum('none','arrive','leave')", nullable: false },
+        { name: 'closed_at', type: INSTANT, nullable: true },
+        { name: 'source_reminder_id', type: 'int unsigned', nullable: true },
+    ],
+    waiting_card_tags: [
+        { name: 'card_id', type: 'int unsigned', nullable: false },
+        { name: 'tag_id', type: 'int unsigned', nullable: false },
+    ],
+    waiting_push_sends: [
+        id,
+        { name: 'card_id', type: 'int unsigned', nullable: false },
+        { name: 'kind', type: "enum('time','snooze')", nullable: false },
+        { name: 'due_at', type: 'datetime', nullable: false },
+        { name: 'sent_at', type: 'timestamp', nullable: false },
     ],
     waiting_gates: [
         ...cardAndGateCommon,
@@ -80,8 +100,11 @@ const TABLES = {
 const UNIQUES = {
     waiting_settings: ['owner_id'],
     waiting_cards: ['owner_id', 'external_id'],
+    waiting_push_sends: ['card_id', 'kind', 'due_at'],
     waiting_gates: ['owner_id', 'external_id'],
 };
+
+const MORE_UNIQUES = [['waiting_cards', ['source_reminder_id']]];
 
 const SWEEP_INDEXES = {
     waiting_gates: ['status', 'closes_at'],
@@ -90,7 +113,15 @@ const SWEEP_INDEXES = {
 
 const FKS = {
     waiting_settings: [{ col: 'owner_id', ref: 'users', rule: 'CASCADE' }],
-    waiting_cards: [{ col: 'owner_id', ref: 'users', rule: 'CASCADE' }],
+    waiting_cards: [
+        { col: 'owner_id', ref: 'users', rule: 'CASCADE' },
+        { col: 'place_id', ref: 'places', rule: 'SET NULL' },
+    ],
+    waiting_card_tags: [
+        { col: 'card_id', ref: 'waiting_cards', rule: 'CASCADE' },
+        { col: 'tag_id', ref: 'reminder_tags', rule: 'CASCADE' },
+    ],
+    waiting_push_sends: [{ col: 'card_id', ref: 'waiting_cards', rule: 'CASCADE' }],
     waiting_gates: [{ col: 'owner_id', ref: 'users', rule: 'CASCADE' }],
     waiting_gate_events: [
         { col: 'gate_id', ref: 'waiting_gates', rule: 'CASCADE' },
@@ -165,6 +196,14 @@ describe('waiting schema on the test database', () => {
 
     it.each(Object.entries(UNIQUES))('%s has its unique key', async (table, columns) => {
         expect(await indexesOf(table)).toContainEqual({ unique: true, columns });
+    });
+
+    it.each(MORE_UNIQUES)('%s has its unique key on %j', async (table, columns) => {
+        expect(await indexesOf(table)).toContainEqual({ unique: true, columns });
+    });
+
+    it('keeps one tag link per card and tag', async () => {
+        expect(await indexesOf('waiting_card_tags')).toContainEqual({ unique: true, columns: ['card_id', 'tag_id'] });
     });
 
     it.each(Object.entries(SWEEP_INDEXES))('%s has its sweep index', async (table, columns) => {

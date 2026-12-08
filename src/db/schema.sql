@@ -137,6 +137,8 @@
 --   mysql -u <user> -p <database> < src/db/schema.sql
 
 -- -- Teardown ---------------------------------------------------------------
+DROP TABLE IF EXISTS `waiting_push_sends`;
+DROP TABLE IF EXISTS `waiting_card_tags`;
 DROP TABLE IF EXISTS `waiting_tray_lines`;
 DROP TABLE IF EXISTS `waiting_batches`;
 DROP TABLE IF EXISTS `waiting_gate_events`;
@@ -610,20 +612,56 @@ CREATE TABLE `waiting_cards` (
   `id`            int unsigned NOT NULL AUTO_INCREMENT,
   `owner_id`      int unsigned NOT NULL,
   `external_id`   varchar(64) NOT NULL,
-  `title`         varchar(150) NOT NULL,
+  `title`         varchar(500) NOT NULL,
   `body`          text DEFAULT NULL,
   `area`          varchar(60) DEFAULT NULL,
   `link`          varchar(500) DEFAULT NULL,
   `weight`        enum('urgent','week','whenever') NOT NULL,
-  `status`        enum('open','tray','sent') NOT NULL,
+  `status`        enum('open','tray','sent','done') NOT NULL,
   `snoozed_until` datetime(3) DEFAULT NULL,
+  `card_owner`    enum('justin','bourne') NOT NULL DEFAULT 'bourne',
+  `due_date`      date DEFAULT NULL,
+  `due_time`      time DEFAULT NULL,
+  `time_zone`     varchar(64) DEFAULT NULL,
+  `alert_at`      datetime(3) DEFAULT NULL,
+  `place_id`      int unsigned DEFAULT NULL,
+  `location_trigger` enum('none','arrive','leave') NOT NULL DEFAULT 'none',
+  `closed_at`     datetime(3) DEFAULT NULL,
+  `source_reminder_id` int unsigned DEFAULT NULL,
   `created_at`    datetime(3) NOT NULL,
   `updated_at`    datetime(3) NOT NULL,
   `updated_by`    enum('justin','bourne','server') NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_waiting_cards_owner_external` (`owner_id`, `external_id`),
+  UNIQUE KEY `uq_waiting_cards_source_reminder` (`source_reminder_id`),
+  KEY `idx_waiting_cards_place` (`place_id`),
   CONSTRAINT `fk_waiting_cards_owner`
-    FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+    FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_waiting_cards_place`
+    FOREIGN KEY (`place_id`) REFERENCES `places` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE `waiting_card_tags` (
+  `card_id` int unsigned NOT NULL,
+  `tag_id`  int unsigned NOT NULL,
+  PRIMARY KEY (`card_id`, `tag_id`),
+  KEY `idx_waiting_card_tags_tag` (`tag_id`),
+  CONSTRAINT `fk_waiting_card_tags_card`
+    FOREIGN KEY (`card_id`) REFERENCES `waiting_cards` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_waiting_card_tags_tag`
+    FOREIGN KEY (`tag_id`) REFERENCES `reminder_tags` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE `waiting_push_sends` (
+  `id`      int unsigned NOT NULL AUTO_INCREMENT,
+  `card_id` int unsigned NOT NULL,
+  `kind`    enum('time','snooze') NOT NULL,
+  `due_at`  datetime NOT NULL,
+  `sent_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_waiting_push_sends_card_kind_due` (`card_id`, `kind`, `due_at`),
+  CONSTRAINT `fk_waiting_push_sends_card`
+    FOREIGN KEY (`card_id`) REFERENCES `waiting_cards` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- A gate is open until closes_at passes or it gets an outcome.
