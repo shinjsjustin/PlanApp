@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 
 import useWaiting from '../../hooks/useWaiting';
 import useIsNarrow from '../../hooks/useIsNarrow';
-import { filterByTag, tagBarItems, tagsInUse } from '../../lib/reminderTags';
+import { tagBarItems, tagsInUse } from '../../lib/reminderTags';
 import { filterCards } from '../../lib/waitingCards';
 import Toast from '../Combinations/Toast';
 import FormDialog, { confirmDiscard } from '../AddressBook/FormDialog';
