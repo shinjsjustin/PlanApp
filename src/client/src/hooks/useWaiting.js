@@ -99,10 +99,20 @@ const useWaiting = () => {
         (lineId) => thenReload(api.delete(`/waiting/tray/${encodeURIComponent(lineId)}`)),
         [thenReload]
     );
+    const create = useCallback((fields) => postThenReload('/waiting/cards', fields), [postThenReload]);
+    const addTag = useCallback(
+        (cardId, name) => postThenReload(`/waiting/cards/${encodeURIComponent(cardId)}/tags`, { name }),
+        [postThenReload]
+    );
+    const removeTag = useCallback(
+        (cardId, tagId) =>
+            thenReload(api.delete(`/waiting/cards/${encodeURIComponent(cardId)}/tags/${encodeURIComponent(tagId)}`)),
+        [thenReload]
+    );
     const send = useCallback(() => postThenReload('/waiting/tray/send', {}), [postThenReload]);
 
-    return useMemo(() => ({ ...state, press, done, reply, later, undo, send }),
-        [state, press, done, reply, later, undo, send]);
+    return useMemo(() => ({ ...state, press, done, reply, later, undo, send, create, addTag, removeTag }),
+        [state, press, done, reply, later, undo, send, create, addTag, removeTag]);
 };
 
 export default useWaiting;

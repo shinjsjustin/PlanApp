@@ -232,3 +232,51 @@ test.each([
     expect(caught.message).toBe('tray_empty');
     expect(api.get).toHaveBeenCalledTimes(1);
 });
+
+test.each([
+    ['create', (w) => w.create({ title: 'Call Sam', tags: ['home'] }), 'post', '/waiting/cards', { title: 'Call Sam', tags: ['home'] }],
+    ['addTag', (w) => w.addTag('a/b', 'home'), 'post', '/waiting/cards/a%2Fb/tags', { name: 'home' }],
+])('%s sends the exact request then reloads', async (_label, call, method, path, body) => {
+    api.get.mockResolvedValue(payload());
+    const { result } = renderHook(() => useWaiting());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    await act(async () => {
+        await call(result.current);
+    });
+
+    expect(api[method]).toHaveBeenCalledWith(path, body);
+    expect(api.get).toHaveBeenCalledTimes(2);
+});
+
+test('removeTag DELETEs the encoded card and tag then reloads', async () => {
+    api.get.mockResolvedValue(payload());
+    const { result } = renderHook(() => useWaiting());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    await act(async () => {
+        await result.current.removeTag('a/b', 7);
+    });
+
+    expect(api.delete).toHaveBeenCalledWith('/waiting/cards/a%2Fb/tags/7');
+    expect(api.get).toHaveBeenCalledTimes(2);
+});
+
+test.each([
+    ['create', (w) => w.create({ title: 'x' }), 'post'],
+    ['addTag', (w) => w.addTag('c', 'x'), 'post'],
+    ['removeTag', (w) => w.removeTag('c', 1), 'delete'],
+])('a failed %s rejects with the ApiError and does not reload', async (_name, call, method) => {
+    api.get.mockResolvedValue(payload());
+    const { result } = renderHook(() => useWaiting());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    api[method].mockRejectedValue(new ApiError('bad_request', 400));
+    let caught;
+    await act(async () => {
+        caught = await call(result.current).catch((err) => err);
+    });
+
+    expect(caught).toBeInstanceOf(ApiError);
+    expect(api.get).toHaveBeenCalledTimes(1);
+});
