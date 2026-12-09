@@ -17,7 +17,7 @@ const HEADINGS = {
   about: ['ShinPlan'],
   privacy: [
     'Privacy Policy', 'What we collect', 'How we use Google user data',
-    'Storage and security', 'Your choices', 'Children', 'Changes', 'Contact',
+    "Bourne: Justin's own tools", 'Storage and security', 'Your choices', 'Children', 'Changes', 'Contact',
   ],
   terms: [
     'Terms of Service', 'The service', 'Your account', 'Google services',
@@ -27,8 +27,36 @@ const HEADINGS = {
 };
 
 describe('renderPage', () => {
-  test('LAST_UPDATED is 20 October 2026', () => {
-    expect(LAST_UPDATED).toBe('20 October 2026');
+  test('LAST_UPDATED is 9 December 2026', () => {
+    expect(LAST_UPDATED).toBe('9 December 2026');
+  });
+
+  test('privacy Bourne section sits between Google data and Storage', () => {
+    const text = decode(renderPage('privacy'));
+    const google = text.indexOf('How we use Google user data');
+    const bourne = text.indexOf("Bourne: Justin's own tools");
+    const storage = text.indexOf('Storage and security');
+    expect(google).toBeGreaterThan(-1);
+    expect(bourne).toBeGreaterThan(google);
+    expect(storage).toBeGreaterThan(bourne);
+  });
+
+  test('privacy Bourne section names the scopes and its claims', () => {
+    const text = decode(renderPage('privacy'));
+    const section = text.slice(text.indexOf("Bourne: Justin's own tools"), text.indexOf('Storage and security'));
+    expect(section).toContain('https://www.googleapis.com/auth/drive)');
+    expect(section).toContain('https://www.googleapis.com/auth/youtube,');
+    expect(section).toContain('https://www.googleapis.com/auth/youtube.upload)');
+    expect(section).toContain('He is its only user.');
+    expect(section).toContain("only backups over 14 days old and clips already on Justin's backup disk go to Trash");
+    expect(section).toContain('upload videos to Justin\'s own channel as Private');
+    expect(section).toContain("Refresh tokens stay in Justin's Mac keychain.");
+    expect(section).toContain("Bourne follows Google's API Services User Data Policy, including Limited Use.");
+  });
+
+  test('privacy Drive bullet is scoped to ShinPlan', () => {
+    const text = decode(renderPage('privacy'));
+    expect(text).toContain('Google Drive (ShinPlan only, read-only): ShinPlan can list your files');
   });
 
   test.each(Object.keys(HEADINGS))('%s is a full document with styles and nav', (name) => {
@@ -44,7 +72,7 @@ describe('renderPage', () => {
 
   test.each(Object.entries(HEADINGS))('%s contains every draft heading', (name, headings) => {
     const html = renderPage(name);
-    headings.forEach((h) => expect(html).toMatch(new RegExp(`<h[12]>${h}</h[12]>`)));
+    headings.forEach((h) => expect(html).toMatch(new RegExp(`<h[12]>${h.replace("'", '&#39;')}</h[12]>`)));
   });
 
   test.each(['privacy', 'terms'])('%s shows contact email and last updated date', (name) => {

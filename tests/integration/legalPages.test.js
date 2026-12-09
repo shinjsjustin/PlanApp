@@ -9,6 +9,7 @@ describe('public legal pages', () => {
         ['/about', 'About'],
         ['/privacy', 'Privacy Policy'],
         ['/privacy', 'Limited Use'],
+        ['/privacy', 'youtube.upload'],
         ['/terms', 'Governing law'],
     ];
 
