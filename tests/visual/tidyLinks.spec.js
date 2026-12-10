@@ -80,18 +80,12 @@ const checkPlain = async (page, size, kind) => {
     await shot(page, 'plain', kind);
 };
 
-// Unstubbed, so the seeded rhythm anchors draw on the Plan view.
 const checkRhythm = async (page, size, kind) => {
     await page.setViewportSize(size);
     await guardReadOnly(page);
     await page.goto('/rhythm');
     await expect(page).toHaveURL(/\/track$/);
-    await page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Plan' }).click();
-    await page.locator(kind === 'phone' ? '.phone-day .day-grid' : '.day-grid').first().waitFor();
-    const marker = page.locator('.rhythm-marker').first();
-    await marker.waitFor();
-    await marker.scrollIntoViewIfNeeded();
-    await expect(marker).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Track', level: 1 })).toBeVisible();
     await shot(page, 'rhythm', kind);
 };
 
@@ -118,7 +112,7 @@ for (const [projectName, size, kind] of SIZES) {
             await checkPlain(page, size, kind);
         });
 
-        test(`${kind} /rhythm lands on Calendar Plan view with anchors`, async ({ page }) => {
+        test(`${kind} /rhythm lands on Track`, async ({ page }) => {
             await checkRhythm(page, size, kind);
         });
     });

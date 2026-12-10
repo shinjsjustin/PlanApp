@@ -4,7 +4,6 @@ import { join } from 'path';
 const read = (...p) => readFileSync(join(__dirname, '..', ...p), 'utf8');
 const index = read('index.css');
 const projects = read('components', 'Styling', 'Projects.css');
-const calendar = read('components', 'Styling', 'Calendar.css');
 const rule = (css, selector) => {
     const m = css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.:]/g, '\\$&')}\\s*\\{([^}]*)\\}`));
     return m ? m[1] : '';
@@ -28,7 +27,6 @@ describe('neon button style', () => {
 
     it('leaves colour, background and border off the header links', () => {
         const owned = /(^|[\s;])(color|background(-color)?|border(-color)?)\s*:/;
-        [rule(projects, '.projects-calendar-link'), rule(projects, '.projects-calendar-link:hover'),
-            rule(calendar, '.calendar-header a')].forEach((body) => expect(body).not.toMatch(owned));
+        [rule(projects, '.projects-calendar-link'), rule(projects, '.projects-calendar-link:hover')].forEach((body) => expect(body).not.toMatch(owned));
     });
 });

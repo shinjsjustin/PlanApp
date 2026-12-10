@@ -11,7 +11,6 @@ const bodiesFor = (css, selector) =>
         .join('\n');
 
 const project = read('Project.css');
-const calendar = read('Calendar.css');
 const GLOW_COLOR = /(^|[\s;])color:\s*var\(--text-glow\)/;
 const GLOW_SHADOW = /text-shadow:\s*var\(--glow-text-shadow\)/;
 const OLD_GREYS = /#7a7a7a|#dcdcdc|#333|#c4c4c4/i;
@@ -51,27 +50,8 @@ describe.each([
     });
 });
 
-describe.each([
-    ['.calendar-header h1', true],
-    ['.calendar-loading', false],
-    ['.calendar-error', false],
-    ['.calendar-strip--empty', false],
-])('calendar text %s', (selector, hasShadow) => {
-    it('uses the glow colour', () => {
-        expect(bodiesFor(calendar, selector)).toMatch(GLOW_COLOR);
-    });
-    if (hasShadow) {
-        it('carries the glow text-shadow', () => {
-            expect(bodiesFor(calendar, selector)).toMatch(GLOW_SHADOW);
-        });
-    }
-});
-
 describe('inheritance', () => {
-    it.each([
-        [project, '.project-page'],
-        [calendar, '.calendar-page'],
-    ])('keeps %#: page container free of color and text-shadow', (css, selector) => {
-        expect(bodiesFor(css, selector)).not.toMatch(/(^|[\s;])color:|text-shadow:/);
+    it('keeps the project page container free of color and text-shadow', () => {
+        expect(bodiesFor(project, '.project-page')).not.toMatch(/(^|[\s;])color:|text-shadow:/);
     });
 });

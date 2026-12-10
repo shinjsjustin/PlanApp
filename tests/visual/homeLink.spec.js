@@ -52,9 +52,9 @@ const SIZES = [
     ['desktop-1440', DESKTOP, 'desktop'],
 ];
 
-const openCalendar = async (page) => {
+const openTrack = async (page) => {
     await page.goto('/track');
-    await page.getByRole('heading', { level: 1 }).first().waitFor();
+    await page.getByRole('heading', { name: 'Track', level: 1 }).waitFor();
     await page.waitForLoadState('networkidle');
 };
 
@@ -91,12 +91,12 @@ for (const [projectName, size, kind] of SIZES) {
             await guardReadOnly(page);
         });
 
-        test(`${kind} Calendar heading is not covered by Home`, async ({ page }) => {
-            await openCalendar(page);
+        test(`${kind} Track heading is not covered by Home`, async ({ page }) => {
+            await openTrack(page);
             await expectHomeClear(page, kind, [
-                [page.getByRole('heading', { level: 1 }).first(), 'the Calendar heading'],
+                [page.getByRole('heading', { name: 'Track', level: 1 }), 'the Track heading'],
             ]);
-            await shot(page, 'calendar', kind);
+            await shot(page, 'track', kind);
         });
 
         test(`${kind} project All projects button is not covered by Home`, async ({ page }) => {
