@@ -5,6 +5,8 @@ const { z } = require('zod');
 
 const asyncRoute = require('../lib/asyncRoute');
 const waitingRepo = require('../db/repositories/waitingRepo');
+const trackRepo = require('../db/repositories/trackRepo');
+const { finishTracking } = require('../lib/trackSync');
 const gatesRepo = require('../db/repositories/gatesRepo');
 const cardTagsRepo = require('../db/repositories/waitingCardTagsRepo');
 const tagsRepo = require('../db/repositories/reminderTagsRepo');
@@ -107,6 +109,12 @@ const withDueTimeFollowingDate = (current, patch) => {
     const dueDate = patch.dueDate !== undefined ? patch.dueDate : current.due_date;
     if (patch.dueTime && !dueDate) throw badRequest('dueTime requires dueDate');
     return patch;
+};
+
+/** The to-do id behind an open mirror card, or null for any other card. */
+const mirrorTodoId = async (conn, ownerId, externalId) => {
+    const item = (await trackRepo.listTracked(conn, ownerId)).find((row) => row.external_id === externalId);
+    return item ? item.todo_id : null;
 };
 
 const assertPlaceOwned = async (conn, ownerId, placeId) => {
@@ -247,6 +255,10 @@ router.patch(
         const card = await inSweep(ownerId, async (conn) => {
             const current = await justinCardOrFail(conn, ownerId, id);
             const patch = withDueTimeFollowingDate(current, body);
+            // A Track bar needs an end, so a mirror card keeps its deadline.
+            if (patch.dueDate === null && (await mirrorTodoId(conn, ownerId, id)) !== null) {
+                throw badRequest('A tracked card needs a dueDate');
+            }
             await assertPlaceOwned(conn, ownerId, patch.placeId);
             const row = await waitingRepo.updateJustinCard(conn, ownerId, id, patch);
 
@@ -268,7 +280,7 @@ router.patch(
 // POST /api/waiting/cards/:id/done and /reply
 const trayCardRoute = (kind, schema) =>
     asyncRoute(async (req, res) => {
-        actorOf(req);
+        const actor = actorOf(req);
         const id = externalIdSchema.parse(req.params.id);
         const body = schema.parse(req.body ?? {});
         const ownerId = req.user.id;
@@ -277,6 +289,10 @@ const trayCardRoute = (kind, schema) =>
             const card = await openCardOrFail(conn, ownerId, id);
             if (card.card_owner === 'justin' && kind === 'done') {
                 // Justin's own cards never reach Bourne, so Done closes quietly with no tray line.
+                const todoId = await mirrorTodoId(conn, ownerId, id);
+                if (todoId !== null) {
+                    return { card: await toCardWithTags(conn, await finishTracking(conn, ownerId, { todoId, externalId: id, actor })) };
+                }
                 return { card: await toCardWithTags(conn, await waitingRepo.closeCard(conn, ownerId, id)) };
             }
 

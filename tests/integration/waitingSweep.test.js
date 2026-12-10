@@ -1,6 +1,7 @@
 'use strict';
 
 const waitingRepo = require('../../src/db/repositories/waitingRepo');
+const todosRepo = require('../../src/db/repositories/todosRepo');
 const gatesRepo = require('../../src/db/repositories/gatesRepo');
 const { sweep } = require('../../src/lib/waitingSweep');
 const { runOnce, startWaitingScheduler } = require('../../src/lib/waitingScheduler');
@@ -56,6 +57,31 @@ describe('waiting sweep', () => {
 
             expect(await waitingRepo.listTray(getConn(), ownerId)).toEqual([]);
             expect(await waitingRepo.listTray(getConn(), otherId)).toHaveLength(1);
+        });
+    });
+
+    describe('track', () => {
+        const mirror = async (owner, title, dueDate) => {
+            const card = await waitingRepo.createJustinCard(getConn(), owner, { title, dueDate, timeZone: 'UTC' });
+            return card;
+        };
+
+        it('deletes mirror cards past their deadline for every owner and leaves other justin cards alone', async () => {
+            const ids = {};
+            for (const owner of [ownerId, otherId]) {
+                const [proj] = await getConn().execute('INSERT INTO projects (owner_id, title) VALUES (?, ?)', [owner, 'P']);
+                const todo = await todosRepo.create(getConn(), { projectId: proj.insertId, text: 'T', sequenceId: null });
+                const card = await mirror(owner, 'expired', '2026-11-29');
+                await getConn().execute('UPDATE waiting_cards SET source_todo_id = ? WHERE id = ?', [todo.id, card.id]);
+                ids[owner] = card.external_id;
+            }
+            const plain = await mirror(ownerId, 'plain', '2026-11-29');
+
+            await sweep(getConn(), null, NOW);
+
+            expect(await waitingRepo.findCard(getConn(), ownerId, ids[ownerId])).toBeNull();
+            expect(await waitingRepo.findCard(getConn(), otherId, ids[otherId])).toBeNull();
+            expect(await waitingRepo.findCard(getConn(), ownerId, plain.external_id)).not.toBeNull();
         });
     });
 
