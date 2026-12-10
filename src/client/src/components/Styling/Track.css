@@ -56,6 +56,11 @@
     overflow-wrap: anywhere;
 }
 
+/* Two lines of head room: NOW on top, week labels below, so they never overlap. */
+.track-timeline .chore-timeline-head {
+    height: calc(var(--space-xl) + var(--space-sm));
+}
+
 .track-timeline--over {
     outline: 2px dashed var(--chores-accent);
 }
