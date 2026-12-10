@@ -6,7 +6,8 @@ const { z } = require('zod');
 const asyncRoute = require('../lib/asyncRoute');
 const assertOwnership = require('../middleware/assertOwnership');
 const assertSequenceInProject = require('../lib/assertSequenceInProject');
-const layersRepo = require('../db/repositories/layersRepo');
+const comboDecksRepo = require('../db/repositories/combinationDecksRepo');
+const layersRepo =require('../db/repositories/layersRepo');
 const projectsRepo = require('../db/repositories/projectsRepo');
 const projectOverviewRoutes = require('./projectOverview');
 const projectOverviewRepo = require('../db/repositories/projectOverviewRepo');
@@ -143,16 +144,17 @@ router.post(
  *
  * Returns null when the project is gone, so the caller decides the status code.
  */
-const loadProjectGraph = async (conn, id) => {
+const loadProjectGraph = async (conn, id, userId) => {
     const project = await projectsRepo.findByIdWithCounts(conn, id);
     if (!project) return null;
 
     const layers = await layersRepo.listByProject(conn, id);
     const sequences = await sequencesRepo.listByProject(conn, id);
     const todos = await todosRepo.listByProject(conn, id);
+    const hasDecks = await comboDecksRepo.existsForProject(conn, userId, id);
 
     return {
-        project: toProject(project),
+        project: { ...toProject(project), hasDecks },
         layers: layers.map(toLayer),
         sequences: sequences.map(toSequence),
         todos: todos.map(toTodo),
@@ -168,7 +170,7 @@ router.get(
         const graph = await withConnection(async (conn) => {
             await assertOwnership(conn, 'project', id, req.user.id);
 
-            return loadProjectGraph(conn, id);
+            return loadProjectGraph(conn, id, req.user.id);
         });
 
         if (!graph) throw notFound('Project');

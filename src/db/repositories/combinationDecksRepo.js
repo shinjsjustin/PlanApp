@@ -40,6 +40,16 @@ const listByOwner = async (conn, ownerId, { projectId } = {}) => {
     return rows;
 };
 
+/** True when the owner has at least one deck linked to the project. */
+const existsForProject = async (conn, ownerId, projectId) => {
+    const [rows] = await conn.execute(
+        'SELECT 1 FROM combo_decks WHERE owner_id = ? AND project_id = ? LIMIT 1',
+        [ownerId, projectId]
+    );
+
+    return rows.length > 0;
+};
+
 const create = async (conn, {
     ownerId,
     name,
@@ -88,4 +98,4 @@ const nameTaken = async (conn, ownerId, name, exceptId = null) => {
     return rows.length > 0;
 };
 
-module.exports = { create, findById, listByOwner, nameTaken, remove, update };
+module.exports = { create, existsForProject, findById, listByOwner, nameTaken, remove, update };

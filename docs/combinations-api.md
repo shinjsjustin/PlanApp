@@ -4,6 +4,8 @@ Decks of cards, and the pairs between them. Every endpoint needs `Authorization:
 
 A **deck** is a named list of up to 200 **cards**, kept in order. A **pair** is two different cards of the same deck and records what happens when they are combined. A deck has a **mode**. In `combinations` (the default) pairs are unordered: the pair of A and B is the pair of B and A, and is stored once. In `permutations` pairs are ordered: A then B and B then A are two separate pairs. A deck can be linked to one of your projects, and is unlinked (not deleted) when that project is deleted.
 
+A project's graph (`GET /api/projects/:id`) carries `hasDecks` on its `project`: true when one of your decks is linked to it.
+
 Each card sits on the **X axis** (columns), the **Y axis** (rows), both, or neither. A pair shows in the grid when its cards are placed for the deck's mode: in `combinations`, one card on X and the other on Y; in `permutations`, the first card on Y and the second on X.
 
 A deck can also be a **recipe deck** (`recipe: true`). There a pair is a recipe: its two cards are the ingredients and its name is the result. The result is a card of the same deck. A result card made by the server is a **crafted** card; the cards you add yourself are base cards. A recipe deck is always a `combinations` deck. A recipe can use one card twice (Stone + Stone).

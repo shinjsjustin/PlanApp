@@ -3,6 +3,7 @@
 const request = require('supertest');
 
 const app = require('../../src/server');
+const comboDecksRepo = require('../../src/db/repositories/combinationDecksRepo');
 const layersRepo = require('../../src/db/repositories/layersRepo');
 const projectsRepo = require('../../src/db/repositories/projectsRepo');
 const sequencesRepo = require('../../src/db/repositories/sequencesRepo');
@@ -90,6 +91,38 @@ describe('GET /api/projects/:id', () => {
             todoCount: 2,
             completedTodoCount: 0,
         });
+    });
+
+    test('answers hasDecks true when a combo deck is linked to the project', async () => {
+        // Arrange
+        const conn = getConn();
+        const ownerId = await createTestUser(conn);
+        const project = await projectsRepo.create(conn, { ownerId, title: 'HordeGame' });
+        await comboDecksRepo.create(conn, { ownerId, name: 'Spells', projectId: project.id });
+
+        // Act
+        const { body } = await fetchGraph(project.id, ownerId);
+
+        // Assert
+        expect(body.data.project.hasDecks).toBe(true);
+    });
+
+    test('answers hasDecks false when no deck is linked, or only another user\'s deck is', async () => {
+        // Arrange
+        const conn = getConn();
+        const ownerId = await createTestUser(conn);
+        const otherId = await createTestUser(conn);
+        const bare = await projectsRepo.create(conn, { ownerId, title: 'No decks' });
+        const shared = await projectsRepo.create(conn, { ownerId, title: 'Their deck' });
+        await comboDecksRepo.create(conn, { ownerId: otherId, name: 'Theirs', projectId: shared.id });
+
+        // Act
+        const bareBody = (await fetchGraph(bare.id, ownerId)).body;
+        const sharedBody = (await fetchGraph(shared.id, ownerId)).body;
+
+        // Assert
+        expect(bareBody.data.project.hasDecks).toBe(false);
+        expect(sharedBody.data.project.hasDecks).toBe(false);
     });
 
     test('returns the layers ordered top to bottom by position', async () => {
