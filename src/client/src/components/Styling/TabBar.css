@@ -46,10 +46,9 @@
 }
 
 .home-link {
-    position: fixed;
-    /* Bottom corner: the page headings and "All projects" buttons own the top left. */
-    bottom: var(--space-sm);
-    left: var(--space-sm);
+    /* In the page flow above the content (see HomeLink.js), so it covers nothing. */
+    display: inline-block;
+    margin: var(--space-sm) 0 0 var(--space-sm);
     padding: var(--space-xs) var(--space-sm);
     border: 1px solid var(--neon-blue);
     text-decoration: none;
@@ -58,5 +57,4 @@
     color: var(--neon-blue);
     text-shadow: var(--glow-text-shadow);
     background: var(--bg-page);
-    z-index: var(--z-tab-bar);
 }

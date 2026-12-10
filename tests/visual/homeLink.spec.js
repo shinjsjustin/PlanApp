@@ -104,6 +104,7 @@ for (const [projectName, size, kind] of SIZES) {
             await expectHomeClear(page, kind, [
                 [page.getByRole('heading', { name: 'Garden shed', level: 1 }), 'the project heading'],
                 [page.getByRole('link', { name: 'All projects' }), 'All projects'],
+                [page.getByRole('navigation', { name: 'Project tabs' }), 'the project tab bar'],
             ]);
             await shot(page, 'project', kind);
         });
