@@ -838,3 +838,22 @@ describe('DELETE /api/calendar/items/:todoId', () => {
         expect(await calendarItemsRepo.listByOwner(conn, theirs.ownerId)).toHaveLength(1);
     });
 });
+
+describe('removed Google event routes', () => {
+    it('answers 404 for GET /api/calendar/events and POST /api/calendar/export', async () => {
+        // Arrange
+        const ownerId = await createTestUser(getConn());
+        const authorization = authHeaderFor(ownerId);
+
+        // Act
+        const events = await request(app).get('/api/calendar/events').set('Authorization', authorization);
+        const exported = await request(app)
+            .post('/api/calendar/export')
+            .set('Authorization', authorization)
+            .send({});
+
+        // Assert
+        expect(events.status).toBe(404);
+        expect(exported.status).toBe(404);
+    });
+});
