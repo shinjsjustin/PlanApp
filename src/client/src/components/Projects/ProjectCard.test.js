@@ -239,37 +239,6 @@ describe('ProjectCard', () => {
         expect(screen.getByRole('heading', { name: project.title })).not.toHaveTextContent('Layered plan');
     });
 
-    describe('the Frontier block', () => {
-        const frontier = {
-            id: 9,
-            todos: [
-                { id: 1, text: 'Order props', status: 'incomplete', linked: false },
-                { id: 2, text: 'Tune PID', status: 'complete', linked: true },
-            ],
-        };
-
-        test('lists its to-dos under a Frontier heading, complete ones with the done class, with no controls', () => {
-            renderCard({ project: { frontier, datedSequences: [] } });
-
-            const list = screen.getByRole('list', { name: 'Frontier' });
-            const [open, done] = within(list).getAllByRole('listitem');
-            expect(open).toHaveTextContent('Order props');
-            expect(open).not.toHaveClass('today-todo--complete');
-            expect(done).toHaveTextContent('Tune PID');
-            expect(done).toHaveClass('today-todo--complete');
-            expect(within(list).queryAllByRole('button')).toHaveLength(0);
-            expect(within(list).queryAllByRole('checkbox')).toHaveLength(0);
-            expect(stretchedLinkTargetFor(screen.getByText('Order props'))).toHaveAttribute('href', '/projects/1');
-        });
-
-        test('shows the heading and a short line for a null frontier', () => {
-            renderCard({ project: { frontier: null } });
-
-            expect(screen.getByRole('heading', { name: 'Frontier' })).toBeInTheDocument();
-            expect(screen.getByText('Nothing on the Frontier.')).toBeInTheDocument();
-        });
-    });
-
     describe("today's sequences", () => {
         test("lists Justin's to-dos under the sequence title, complete ones with a done class", () => {
             renderCard();
@@ -303,18 +272,16 @@ describe('ProjectCard', () => {
             expect(screen.getByText('Flash firmware')).toBeInTheDocument();
         });
 
-        test('shows the empty message when Justin has nothing today', () => {
+        test('shows no empty message when Justin has nothing today', () => {
             renderCard({ project: { datedSequences: [aSequence({ owner: 'bourne' })] } });
 
             expect(screen.queryByText('No sequence for today.')).not.toBeInTheDocument();
-            expect(screen.getByText('Nothing on the Frontier.')).toBeInTheDocument();
         });
 
         test('treats a missing datedSequences as empty', () => {
             renderCard({ project: { datedSequences: undefined } });
 
             expect(screen.queryByText('No sequence for today.')).not.toBeInTheDocument();
-            expect(screen.getByRole('heading', { name: 'Frontier' })).toBeInTheDocument();
         });
 
         test('never shows sequences dated on other days, and has no pin remnants', () => {
