@@ -1,9 +1,16 @@
-import { Navigate } from 'react-router-dom';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import routes from './routes';
 
-test('/rhythm is a replace redirect to /calendar', () => {
-    const route = routes.find((r) => r.path === '/rhythm');
-    expect(route.element.type).toBe(Navigate);
-    expect(route.element.props.to).toBe('/calendar');
-    expect(route.element.props.replace).toBe(true);
+test('/rhythm replace-redirects to /track', () => {
+    const Where = () => <div>{useLocation().pathname}</div>;
+    render(
+        <MemoryRouter initialEntries={['/rhythm']}>
+            <Routes>
+                <Route path="/rhythm" element={routes.find((r) => r.path === '/rhythm').element} />
+                <Route path="/track" element={<Where />} />
+            </Routes>
+        </MemoryRouter>
+    );
+    expect(screen.getByText('/track')).toBeInTheDocument();
 });

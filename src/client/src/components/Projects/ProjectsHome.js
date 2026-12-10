@@ -105,8 +105,8 @@ const ProjectsHome = () => {
                     <ChoresLink />
                     <SettingsLink />
                     {!isPhone && (
-                        <Link className="projects-calendar-link neon-button" to="/calendar">
-                            Calendar →
+                        <Link className="projects-calendar-link neon-button" to="/track">
+                            Track →
                         </Link>
                     )}
                     {status === STATUS.ready && (

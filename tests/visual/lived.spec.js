@@ -6,12 +6,9 @@ const { guardReadOnly } = require('./session');
 const WEEK_DAYS = 7;
 const SNAP_PX = 1;
 
-const openLived = async (page, testInfo) => {
+const openLived = async (page) => {
     await guardReadOnly(page);
-    await page.goto('/calendar');
-    if (testInfo.project.name !== 'iphone') {
-        await page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Lived', exact: true }).click();
-    }
+    await page.goto('/lived');
     await page.locator('.lived-day').waitFor();
 };
 

@@ -5,7 +5,8 @@ import AccessDenied from './components/Authentication/AccessDenied';
 import PostRegisterPage from './components/Authentication/PostRegisterPage';
 import ProjectsHome from './components/Projects/ProjectsHome';
 import ProjectPage from './components/Project/ProjectPage';
-import CalendarPage from './components/Calendar/CalendarPage';
+import TrackPage from './components/Track/TrackPage';
+import LivedPage from './components/Lived/LivedPage';
 import ThoughtsPage from './components/Thoughts/ThoughtsPage';
 import AddressBookPage from './components/AddressBook/AddressBookPage';
 import RemindersPage from './components/Reminders/RemindersPage';
@@ -26,6 +27,9 @@ import UnprotectedRoute from './config/UnprotectedRoute';
 //      UnprotectedRoute as appropriate
 // Old /reminders links (push URLs, service worker) keep their query string.
 const RedirectToWaiting = () => <Navigate to={`/waiting${useLocation().search}`} replace />;
+
+// Calendar became Track; Google's OAuth return keeps its query string.
+const RedirectToTrack = () => <Navigate to={`/track${useLocation().search}`} replace />;
 
 // The standalone project thoughts page became a tab of the project page.
 const RedirectToProjectThoughts = () => (
@@ -50,8 +54,10 @@ const routes = [
     { path: '/waiting',      element: <ProtectedRoute><RemindersPage /></ProtectedRoute> },
     { path: '/reminders',    element: <RedirectToWaiting /> },
     { path: '/chores',       element: <ProtectedRoute><ChoresPage /></ProtectedRoute> },
-    { path: '/rhythm',       element: <Navigate to="/calendar" replace /> },
-    { path: '/calendar',     element: <ProtectedRoute><CalendarPage /></ProtectedRoute> },
+    { path: '/rhythm',       element: <Navigate to="/track" replace /> },
+    { path: '/calendar',     element: <RedirectToTrack /> },
+    { path: '/track',        element: <ProtectedRoute><TrackPage /></ProtectedRoute> },
+    { path: '/lived',        element: <ProtectedRoute><LivedPage /></ProtectedRoute> },
     { path: '/thoughts',     element: <ProtectedRoute><ThoughtsPage /></ProtectedRoute> },
     { path: '/address-book', element: <ProtectedRoute><AddressBookPage /></ProtectedRoute> },
     { path: '/combinations', element: <ProtectedRoute><CombinationsPage /></ProtectedRoute> },

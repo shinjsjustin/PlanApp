@@ -6,8 +6,8 @@ const { verifyState } = require('../lib/google/oauthState');
 
 const router = express.Router();
 
-const calendarUrl = (outcome) =>
-    `${process.env.CLIENT_URL || 'http://localhost:3000'}/calendar?google=${outcome}`;
+const trackUrl = (outcome) =>
+    `${process.env.CLIENT_URL || 'http://localhost:3000'}/track?google=${outcome}`;
 
 // Google redirects the browser here, so the outcome travels as a redirect and
 // nothing about tokens or errors is ever rendered. No Google call happens here.
@@ -20,10 +20,10 @@ router.get('/callback', async (req, res) => {
         verifyState(state);
 
         // The browser finishes via POST /complete, so only the session owner can link.
-        res.redirect(`${calendarUrl('complete')}&code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`);
+        res.redirect(`${trackUrl('complete')}&code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`);
     } catch (err) {
         console.error('Google callback failed:', err.message);
-        res.redirect(calendarUrl('error'));
+        res.redirect(trackUrl('error'));
     }
 });
 

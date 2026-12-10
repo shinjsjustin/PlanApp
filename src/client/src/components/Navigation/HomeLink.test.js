@@ -20,7 +20,7 @@ beforeEach(() => {
 afterEach(() => localStorage.clear());
 
 describe('HomeLink', () => {
-    it.each(['/waiting', '/calendar', '/chores', '/shortcuts'])(
+    it.each(['/waiting', '/track', '/chores', '/shortcuts'])(
         'links Home to /projects on desktop %s', (path) => {
             renderAt(path);
             expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/projects');
@@ -48,7 +48,7 @@ describe('HomeLink', () => {
     describe('on phone', () => {
         beforeEach(() => useIsPhone.mockReturnValue(true));
 
-        it.each(['/waiting', '/calendar', '/chores', '/thoughts', '/address-book', '/projects/7'])(
+        it.each(['/waiting', '/track', '/chores', '/thoughts', '/address-book', '/projects/7'])(
             'shows nothing on %s', (path) => {
                 renderAt(path);
                 expect(screen.queryByRole('link', { name: 'Home' })).toBeNull();

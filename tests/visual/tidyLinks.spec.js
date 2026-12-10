@@ -85,7 +85,7 @@ const checkRhythm = async (page, size, kind) => {
     await page.setViewportSize(size);
     await guardReadOnly(page);
     await page.goto('/rhythm');
-    await expect(page).toHaveURL(/\/calendar$/);
+    await expect(page).toHaveURL(/\/track$/);
     await page.getByRole('group', { name: 'Calendar view' }).getByRole('button', { name: 'Plan' }).click();
     await page.locator(kind === 'phone' ? '.phone-day .day-grid' : '.day-grid').first().waitFor();
     const marker = page.locator('.rhythm-marker').first();

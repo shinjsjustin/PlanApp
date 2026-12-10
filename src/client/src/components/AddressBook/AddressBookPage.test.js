@@ -119,7 +119,7 @@ describe('AddressBookPage', () => {
     test('desktop shows header links; a phone shows none and gets the phone class', () => {
         const { unmount } = renderPage();
         expect(screen.getByRole('link', { name: /projects/i })).toHaveAttribute('href', '/projects');
-        expect(screen.getByRole('link', { name: /calendar/i })).toHaveAttribute('href', '/calendar');
+        expect(screen.getByRole('link', { name: /track/i })).toHaveAttribute('href', '/track');
         expect(screen.getByRole('link', { name: /thoughts/i })).toHaveAttribute('href', '/thoughts');
         unmount();
 

@@ -36,7 +36,7 @@ describe('ThoughtsPage', () => {
         const { unmount } = renderPage();
         expect(screen.getByRole('heading', { name: 'Thoughts' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /projects/i })).toHaveAttribute('href', '/projects');
-        expect(screen.getByRole('link', { name: /calendar/i })).toHaveAttribute('href', '/calendar');
+        expect(screen.getByRole('link', { name: /track/i })).toHaveAttribute('href', '/track');
         unmount();
 
         useIsPhone.mockReturnValue(true);

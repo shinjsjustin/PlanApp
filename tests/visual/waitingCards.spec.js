@@ -9,7 +9,7 @@ const { CARD_COUNT, buildWaiting } = require('./fixtures/busyReminders');
 const RENDERS_DIR = path.join('.handoffs', 'renders', 'IDEA-0041', 'P1');
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
-const PHONE_TABS = ['Home', 'Waiting', 'Calendar', 'Thoughts', 'Chores', 'Address Book'];
+const PHONE_TABS = ['Home', 'Waiting', 'Track', 'Thoughts', 'Chores', 'Address Book'];
 const CARD_BUTTONS = ['+ Tag', 'Done', 'Reply', 'Later'];
 
 const shot = (page, state, kind) => {

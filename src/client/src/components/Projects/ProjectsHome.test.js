@@ -245,9 +245,9 @@ describe('ProjectsHome', () => {
         await waitForLoadToFinish();
 
         // Assert
-        expect(screen.getByRole('link', { name: /calendar/i })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: /track/i })).toHaveAttribute(
             'href',
-            '/calendar'
+            '/track'
         );
     });
 
@@ -256,7 +256,7 @@ describe('ProjectsHome', () => {
         renderHome();
         await waitForLoadToFinish();
 
-        expect(screen.getByRole('link', { name: /calendar/i })).toHaveClass('neon-button');
+        expect(screen.getByRole('link', { name: /track/i })).toHaveClass('neon-button');
         expect(screen.getByRole('button', { name: 'New project' })).toHaveClass('neon-button');
     });
 
@@ -269,7 +269,7 @@ describe('ProjectsHome', () => {
         renderHome();
 
         // Assert
-        expect(screen.getByRole('link', { name: /calendar/i })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /track/i })).toBeInTheDocument();
     });
 
     test('recolors a project from the palette and replaces the card', async () => {

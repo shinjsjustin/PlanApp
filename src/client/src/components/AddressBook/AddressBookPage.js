@@ -78,7 +78,7 @@ const AddressBookPage = () => {
                 {!isPhone && (
                     <>
                         <Link className="neon-button" to="/projects">Projects</Link>
-                        <Link className="neon-button" to="/calendar">Calendar</Link>
+                        <Link className="neon-button" to="/track">Track</Link>
                         <Link className="neon-button" to="/thoughts">Thoughts</Link>
                     </>
                 )}

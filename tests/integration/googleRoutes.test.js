@@ -137,7 +137,7 @@ describe('GET /api/google/callback', () => {
 
         expect(response.status).toBe(302);
         expect(response.headers.location).toBe(
-            `${CLIENT}/calendar?google=complete&code=${encodeURIComponent('c 1/&')}&state=${encodeURIComponent(state)}`
+            `${CLIENT}/track?google=complete&code=${encodeURIComponent('c 1/&')}&state=${encodeURIComponent(state)}`
         );
         expect(fetchMock).not.toHaveBeenCalled();
         expect(await googleAccountsRepo.findByUser(conn, userId)).toBeNull();
@@ -151,7 +151,7 @@ describe('GET /api/google/callback', () => {
 
         const response = await callback({ code: 'c1', state: makeState(userId) });
 
-        expect(response.headers.location).toBe(`${CLIENT}/calendar?google=error`);
+        expect(response.headers.location).toBe(`${CLIENT}/track?google=error`);
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -161,7 +161,7 @@ describe('GET /api/google/callback', () => {
         const response = await callback({ error: 'access_denied', state: signState(userId) });
 
         expect(response.status).toBe(302);
-        expect(response.headers.location).toBe(`${CLIENT}/calendar?google=error`);
+        expect(response.headers.location).toBe(`${CLIENT}/track?google=error`);
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -170,7 +170,7 @@ describe('GET /api/google/callback', () => {
 
         const response = await callback({ state: signState(userId) });
 
-        expect(response.headers.location).toBe(`${CLIENT}/calendar?google=error`);
+        expect(response.headers.location).toBe(`${CLIENT}/track?google=error`);
     });
 });
 

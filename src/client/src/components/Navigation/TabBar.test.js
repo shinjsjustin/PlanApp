@@ -23,10 +23,10 @@ beforeEach(() => {
 afterEach(() => localStorage.clear());
 
 describe('TabBar', () => {
-    it.each(['/projects', '/calendar', '/thoughts'])('shows tabs and no Back on %s', (path) => {
+    it.each(['/projects', '/track', '/thoughts', '/lived'])('shows tabs and no Back on %s', (path) => {
         renderAt(path);
         expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Calendar' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Track' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Thoughts' })).toHaveAttribute('href', '/thoughts');
         expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     });
@@ -34,13 +34,18 @@ describe('TabBar', () => {
     it('shows six tabs in order on /chores', () => {
         renderAt('/chores');
         const names = screen.getAllByRole('link').map((l) => l.textContent);
-        expect(names).toEqual(['Home', 'Waiting', 'Calendar', 'Thoughts', 'Chores', 'Address Book']);
+        expect(names).toEqual(['Home', 'Waiting', 'Track', 'Thoughts', 'Chores', 'Address Book']);
         expect(screen.getByRole('link', { name: 'Chores' })).toHaveAttribute('href', '/chores');
     });
 
     it('keeps /waiting as a tab path and drops /reminders', () => {
         expect(TAB_PATHS).toContain('/waiting');
         expect(TAB_PATHS).not.toContain('/reminders');
+    });
+
+    it('has /track and /lived as tab paths, not /calendar', () => {
+        expect(TAB_PATHS).toEqual(expect.arrayContaining(['/track', '/lived']));
+        expect(TAB_PATHS).not.toContain('/calendar');
     });
 
     it('drops /rhythm from the tab paths', () => {

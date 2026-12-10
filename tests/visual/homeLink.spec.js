@@ -53,7 +53,7 @@ const SIZES = [
 ];
 
 const openCalendar = async (page) => {
-    await page.goto('/calendar');
+    await page.goto('/track');
     await page.getByRole('heading', { level: 1 }).first().waitFor();
     await page.waitForLoadState('networkidle');
 };

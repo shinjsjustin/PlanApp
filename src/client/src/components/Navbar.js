@@ -42,9 +42,15 @@ const Navbar = () => {
                         {/* TODO: Add user name/email from decoded JWT if desired */}
                         <button
                             className="industrial-button"
-                            onClick={() => { navigate('/calendar'); setShowPanel(false); }}
+                            onClick={() => { navigate('/track'); setShowPanel(false); }}
                         >
-                            Calendar
+                            Track
+                        </button>
+                        <button
+                            className="industrial-button"
+                            onClick={() => { navigate('/lived'); setShowPanel(false); }}
+                        >
+                            Lived
                         </button>
                         <button
                             className="industrial-button"

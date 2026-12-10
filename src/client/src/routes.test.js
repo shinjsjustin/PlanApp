@@ -19,14 +19,24 @@ describe('routes', () => {
         });
     });
 
-    test('mounts the calendar page at /calendar', () => {
-        expect(routeFor('/calendar')).toBeDefined();
+    test('keeps /track and /lived behind ProtectedRoute', () => {
+        // Both show the private plan, so they are no more public than projects.
+        ['/track', '/lived'].forEach((path) => {
+            expect(routeFor(path).element.type).toBe(ProtectedRoute);
+        });
     });
 
-    test('keeps the calendar behind ProtectedRoute', () => {
-        // The calendar is a second view onto the same private plan, so it is no
-        // more public than the project pages it schedules work from.
-        expect(routeFor('/calendar').element.type).toBe(ProtectedRoute);
+    test('/calendar redirects to /track keeping the query string', () => {
+        const Search = () => <div>{useLocation().pathname + useLocation().search}</div>;
+        render(
+            <MemoryRouter initialEntries={['/calendar?google=complete&code=c']}>
+                <Routes>
+                    <Route path="/calendar" element={routeFor('/calendar').element} />
+                    <Route path="/track" element={<Search />} />
+                </Routes>
+            </MemoryRouter>
+        );
+        expect(screen.getByText('/track?google=complete&code=c')).toBeInTheDocument();
     });
 
     test('redirects /register to /login', () => {
