@@ -63,22 +63,42 @@ describe('GET /api/projects/:id/overview', () => {
         expect(body.data.changes[0].text).toBe('c21');
     });
 
-    test('reports the newest dated Frontier sequence', async () => {
-        const { userId, projectId } = await setup();
-        const conn = getConn();
-        const [layer] = await conn.execute('INSERT INTO layers (project_id, position) VALUES (?, 0)', [projectId]);
-        const seq = async (title, position) => {
+    describe('frontierSequenceId', () => {
+        const addSequence = async (projectId, title, position, isFrontier = null) => {
+            const conn = getConn();
+            const [layers] = await conn.execute('SELECT id FROM layers WHERE project_id = ? LIMIT 1', [projectId]);
+            const layerId = layers[0]
+                ? layers[0].id
+                : (await conn.execute('INSERT INTO layers (project_id, position) VALUES (?, 0)', [projectId]))[0].insertId;
             const [result] = await conn.execute(
-                'INSERT INTO sequences (project_id, layer_id, title, position) VALUES (?, ?, ?, ?)',
-                [projectId, layer.insertId, title, position]
+                'INSERT INTO sequences (project_id, layer_id, title, position, is_frontier) VALUES (?, ?, ?, ?, ?)',
+                [projectId, layerId, title, position, isFrontier]
             );
             return result.insertId;
         };
-        await seq('Frontier Mar 3', 0);
-        const newest = await seq('Frontier Nov 20', 1);
-        await seq('Other Dec 30', 2);
 
-        expect((await overview(userId, projectId)).body.data.frontierSequenceId).toBe(newest);
+        test('is the id of the built-in Frontier sequence', async () => {
+            const { userId, projectId } = await setup();
+            await addSequence(projectId, 'Other', 0);
+            const frontier = await addSequence(projectId, 'Frontier', 1, 1);
+
+            expect((await overview(userId, projectId)).body.data.frontierSequenceId).toBe(frontier);
+        });
+
+        test('is not displaced by a newer dated "Frontier <date>" sequence', async () => {
+            const { userId, projectId } = await setup();
+            const frontier = await addSequence(projectId, 'Frontier', 0, 1);
+            await addSequence(projectId, 'Frontier Dec 30', 1);
+
+            expect((await overview(userId, projectId)).body.data.frontierSequenceId).toBe(frontier);
+        });
+
+        test('is null when the project has only dated Frontier sequences', async () => {
+            const { userId, projectId } = await setup();
+            await addSequence(projectId, 'Frontier Nov 20', 0);
+
+            expect((await overview(userId, projectId)).body.data.frontierSequenceId).toBeNull();
+        });
     });
 });
 

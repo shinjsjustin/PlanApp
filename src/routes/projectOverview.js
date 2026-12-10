@@ -7,7 +7,6 @@ const assertOwnership = require('../middleware/assertOwnership');
 const repo = require('../db/repositories/projectOverviewRepo');
 const sequencesRepo = require('../db/repositories/sequencesRepo');
 const { notFound } = require('../lib/httpError');
-const { localToday, timeZoneOf } = require('../lib/localDate');
 const {
     purposeSchema,
     blockerCreateSchema,
@@ -16,7 +15,6 @@ const {
     changePostSchema,
     changesQuerySchema,
     actorOf,
-    newestFrontier,
     toBlocker,
     toNote,
     toChange,
@@ -54,17 +52,16 @@ const inProject = (req, work) => {
 router.get(
     '/overview',
     asyncRoute(async (req, res) => {
-        const today = localToday(timeZoneOf(req));
-
         const data = await inProject(req, async (conn, projectId) => {
             const { purpose, updatedAt } = await repo.getPurpose(conn, projectId);
             const note = await repo.latestNote(conn, projectId);
+            const frontier = await sequencesRepo.findFrontier(conn, projectId);
 
             return {
                 purpose,
                 purposeUpdatedAt: updatedAt,
                 blockers: (await repo.listOpenBlockers(conn, projectId)).map(toBlocker),
-                frontierSequenceId: newestFrontier(await sequencesRepo.listByProject(conn, projectId), today),
+                frontierSequenceId: frontier ? frontier.id : null,
                 latestNote: note && toNote(note),
                 changes: (await repo.listChanges(conn, projectId, OVERVIEW_CHANGES)).map(toChange),
             };

@@ -49,7 +49,7 @@ Answers everything the page shows:
 }
 ```
 
-`purpose` is `""` and `purposeUpdatedAt` is `null` until set. `latestNote` is `null` with no notes. `frontierSequenceId` is the newest dated sequence whose title starts with `Frontier` (for example `Frontier Nov 20`), or `null`.
+`purpose` is `""` and `purposeUpdatedAt` is `null` until set. `latestNote` is `null` with no notes. `frontierSequenceId` is the id of the project's built-in Frontier sequence (`isFrontier`), or `null` when it has none.
 
 ```bash
 curl -s "$BASE/api/projects/3/overview" -H "Authorization: Bearer $TOKEN"

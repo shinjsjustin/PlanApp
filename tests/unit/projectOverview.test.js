@@ -10,7 +10,6 @@ const {
     changePostSchema,
     changesQuerySchema,
     actorOf,
-    newestFrontier,
     toBlocker,
     toNote,
     toChange,
@@ -132,49 +131,6 @@ describe('actorOf', () => {
             error = e;
         }
         expect(error).toMatchObject({ name: 'HttpError', status: 400 });
-    });
-});
-
-describe('newestFrontier', () => {
-    const today = '2026-11-29';
-
-    test('returns the id of the latest-dated Frontier sequence', () => {
-        const rows = [
-            { id: 1, title: 'Frontier Nov 20' },
-            { id: 2, title: 'Frontier Nov 28' },
-            { id: 3, title: 'Frontier Nov 22' },
-        ];
-        expect(newestFrontier(rows, today)).toBe(2);
-    });
-    test('matches the prefix case-insensitively', () => {
-        expect(newestFrontier([{ id: 4, title: 'frontier Nov 1' }], today)).toBe(4);
-    });
-    test('ties go to the higher id', () => {
-        const rows = [
-            { id: 9, title: 'Frontier Nov 28' },
-            { id: 5, title: 'Frontier Nov 28' },
-            { id: 7, title: 'Frontier Nov 28' },
-        ];
-        expect(newestFrontier(rows, today)).toBe(9);
-    });
-    test('ignores other titles and Frontier titles without a date', () => {
-        const rows = [
-            { id: 1, title: 'Mon Nov 23' },
-            { id: 2, title: 'Frontier' },
-            { id: 3, title: 'Frontiers Nov 28' },
-            { id: 4, title: 'My Frontier Nov 28' },
-        ];
-        expect(newestFrontier(rows, today)).toBeNull();
-    });
-    test('returns null for no rows', () => {
-        expect(newestFrontier([], today)).toBeNull();
-    });
-    test('reads January across the year boundary', () => {
-        const rows = [
-            { id: 1, title: 'Frontier Dec 30' },
-            { id: 2, title: 'Frontier Jan 2' },
-        ];
-        expect(newestFrontier(rows, '2026-12-31')).toBe(2);
     });
 });
 

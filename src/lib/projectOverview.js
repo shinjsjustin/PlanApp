@@ -3,7 +3,6 @@
 const { z } = require('zod');
 
 const { badRequest } = require('./httpError');
-const { dateKeyOfTitle } = require('./sequenceDate');
 
 /**
  * Project overview: validation of incoming purpose, blockers, notes, change
@@ -22,7 +21,6 @@ const MAX_SOURCE = 40;
 const DEFAULT_SOURCE = 'api';
 const MAX_LIMIT = 100;
 const DEFAULT_LIMIT = 50;
-const FRONTIER_TITLE = /^frontier\s/i;
 
 const blockerTitle = z
     .string({ error: 'title is required' })
@@ -88,18 +86,6 @@ const actorOf = (req) => {
     return header;
 };
 
-// The newest dated "Frontier ..." sequence; equal dates go to the higher id.
-const newestFrontier = (rows, today) => {
-    const best = rows.reduce((found, row) => {
-        if (!FRONTIER_TITLE.test(row.title)) return found;
-        const date = dateKeyOfTitle(row.title, today);
-        if (!date) return found;
-        const isNewer = !found || date > found.date || (date === found.date && row.id > found.id);
-        return isNewer ? { id: row.id, date } : found;
-    }, null);
-    return best ? best.id : null;
-};
-
 const toBlocker = (row) => ({
     id: row.id,
     title: row.title,
@@ -134,7 +120,6 @@ module.exports = {
     changePostSchema,
     changesQuerySchema,
     actorOf,
-    newestFrontier,
     toBlocker,
     toNote,
     toChange,
