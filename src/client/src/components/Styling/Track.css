@@ -61,6 +61,11 @@
     height: calc(var(--space-xl) + var(--space-sm));
 }
 
+/* The last label ends at its tick instead of starting there, so it never runs past the chart's right edge. */
+.track-timeline .chore-timeline-dates .chore-timeline-week:last-child {
+    transform: translateX(-100%);
+}
+
 .track-timeline--over {
     outline: 2px dashed var(--chores-accent);
 }
