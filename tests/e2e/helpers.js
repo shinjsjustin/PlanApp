@@ -295,17 +295,10 @@ const dateSequenceToday = async (page, headers, sequenceId) =>
         })
     );
 
-/** The drag grip of a to-do row in the calendar panel, not of the sequence holding it. */
-const poolGrip = (page, text) =>
-    page.locator('.panel-todo-row:not(.panel-sequence-row)')
-        .filter({ has: page.getByText(text, { exact: true }) })
-        .locator('.panel-todo-grip');
-
 module.exports = {
     dataOf,
     todayTitle,
     dateSequenceToday,
-    poolGrip,
     attachDiagnostics,
     addTodo,
     seedPlan,

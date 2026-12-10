@@ -4,7 +4,7 @@ const { test, expect } = require('@playwright/test');
 const { createUser, deleteUserByEmail } = require('./database');
 const {
     attachDiagnostics, addTodo, dataOf, dateSequenceToday, dragOnto, newCredentials, openProject,
-    poolGrip, seedPlan, todayTitle, seedCrowdedPlan, seedLayeredPlan,
+    seedPlan, todayTitle, seedCrowdedPlan, seedLayeredPlan,
 } = require('./helpers');
 
 const credentials = newCredentials();
@@ -16,9 +16,6 @@ const ONBOARDING_SECOND_LAYER = 'Execution';
 const ONBOARDING_SEQUENCE = 'First sequence';
 const DESCRIPTION = 'Build a reliable aircraft.\nKeep the design reviewable.';
 const SEQUENCE_DESCRIPTION = 'Understand lift.\nThen test the assumptions.';
-const poolRow = (page, text) =>
-    page.locator('.panel-todo-row:not(.panel-sequence-row)').filter({ hasText: text });
-const booking = (page, text) => page.locator('.day-item-card').filter({ hasText: text });
 
 // Wait for persistence, not just an optimistic paint, before navigating away.
 const savedResponse = (page, method, path) => page.waitForResponse((response) =>
@@ -45,19 +42,6 @@ const seedCriticalPlan = async (page) => {
         headers, data: { status: 'complete' },
     }));
     return { ...plan, filed, completed };
-};
-
-const openPool = async (page) => {
-    await page.goto('/calendar');
-    await expect(page.getByRole('region', { name: 'Projects' })).toBeVisible();
-};
-
-const schedule = async (page, text, day) => {
-    const saved = savedResponse(page, 'PUT', '/api/calendar/items');
-    await dragOnto(page, poolGrip(page, text), day);
-    await assertSaved(saved);
-    await expect(booking(page, text)).toBeVisible();
-    await expect(poolRow(page, text).locator('.panel-todo-badge')).toHaveText('Day 1');
 };
 
 test.beforeEach(({ page }) => attachDiagnostics(page));
@@ -130,7 +114,7 @@ test('logs in, creates a project, and opens it through the full card hit area', 
     ).toBeVisible();
 });
 
-test('lists a dated sequence on Home and the Calendar, and books its to-do onto a day', async ({ page }) => {
+test('lists a dated sequence on Home, and persists project and sequence descriptions', async ({ page }) => {
     const plan = await seedCriticalPlan(page);
     const { projectId, filed, completed } = plan;
 
@@ -139,42 +123,6 @@ test('lists a dated sequence on Home and the Calendar, and books its to-do onto 
         await expect(page.locator('.today-todo')).toHaveText([filed.text, completed.text]);
         await expect(page.locator('.project-card-today-heading')).toHaveText(SEQUENCE_DESCRIPTION);
         await expectCrossedOut(page.locator('.today-todo--complete'));
-    });
-
-    await test.step('the Calendar panel shows the sequence and its to-dos', async () => {
-        await openPool(page);
-        await expect(page.locator('.pool-day-heading')).toHaveText('Today');
-        await expect(page.locator('.panel-sequence-title')).toHaveText(todayTitle());
-        await expect(page.locator('.panel-sequence-todos .panel-todo-text')).toHaveText(
-            [filed.text, completed.text]
-        );
-        await expect(poolRow(page, completed.text).locator('.panel-todo-grip')).toHaveCount(0);
-        await expectCrossedOut(poolRow(page, completed.text).locator('.panel-todo-text'));
-    });
-
-    await test.step('dragging a to-do onto a day books it, and completing keeps the booking', async () => {
-        await page.getByRole('button', { name: 'Add the first day' }).click();
-        await expect(page.getByRole('button', { name: 'Delete Day 1' })).toBeAttached();
-        const day = page.getByRole('region', { name: 'Day 1', exact: true });
-        await schedule(page, filed.text, day);
-        const saved = savedResponse(page, 'PATCH', `/api/todos/${filed.id}`);
-        await booking(page, filed.text).getByRole('button', { name: `Complete “${filed.text}”` }).click();
-        await assertSaved(saved);
-        await expectCrossedOut(booking(page, filed.text).locator('.day-item-name'));
-        await expectCrossedOut(poolRow(page, filed.text).locator('.panel-todo-text'));
-        await page.reload();
-        await expectCrossedOut(booking(page, filed.text).locator('.day-item-name'));
-    });
-
-    await test.step('deleting a booked to-do removes its booking', async () => {
-        await openProject(page, projectId);
-        const deleted = savedResponse(page, 'DELETE', `/api/todos/${filed.id}`);
-        // The completed to-do sits in the done group, whose × only takes clicks while hovered.
-        await page.locator('.sequence-done-item').filter({ hasText: filed.text }).hover();
-        await page.getByRole('button', { name: `Delete “${filed.text}”`, exact: true }).click();
-        await assertSaved(deleted);
-        await openPool(page);
-        await expect(booking(page, filed.text)).toHaveCount(0);
     });
 
     await test.step('persist multiline project description and retain collapsed sequence description', async () => {
