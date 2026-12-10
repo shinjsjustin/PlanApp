@@ -434,14 +434,18 @@ describe('Justin cards', () => {
         expect((await markDone(userId, id)).status).toBe(409);
     });
 
-    test('reply on a justin card is 409', async () => {
+    test('reply on a justin card adds a tray line and closes the card', async () => {
         const userId = await createTestUser(getConn());
         const id = (await create(userId)).body.data.card.id;
 
         const response = await call('post', userId, `/cards/${id}/reply`, { body: { text: 'hi' } });
 
-        expect(response.status).toBe(409);
-        expect(response.body.error).toBe('Justin cards take no reply');
+        expect(response.status).toBe(200);
+        expect(response.body.data.trayLine).toMatchObject({ kind: 'reply', replyText: 'hi' });
+        const all = (await getAll(userId)).body.data;
+        expect(all.cards).toEqual([]);
+        expect(all.tray.lines).toHaveLength(1);
+        expect((await call('post', userId, `/cards/${id}/reply`, { body: { text: 'hi' } })).status).toBe(409);
     });
 
     test('bourne PUT, reply and DELETE still work', async () => {
@@ -474,13 +478,19 @@ describe('Justin cards', () => {
         expect(rows).toEqual([]);
     });
 
-    test('tag routes are 409 on a bourne card and 404 on another owner card', async () => {
+    test('tag routes work on a bourne card and are 404 on another owner card', async () => {
         const userId = await createTestUser(getConn());
         const otherId = await createTestUser(getConn());
         await putCard(userId, 'venue');
         const theirs = (await create(otherId)).body.data.card.id;
+        await putCard(otherId, 'theirs-bourne');
 
-        expect((await call('post', userId, '/cards/venue/tags', { body: { name: 'a' } })).status).toBe(409);
+        const added = await call('post', userId, '/cards/venue/tags', { body: { name: 'a' } });
+        expect(added.status).toBe(201);
+        const tagId = added.body.data.card.tags[0].id;
+        expect((await call('delete', userId, `/cards/venue/tags/${tagId}`)).status).toBe(200);
         expect((await call('post', userId, `/cards/${theirs}/tags`, { body: { name: 'a' } })).status).toBe(404);
+        expect((await call('post', userId, '/cards/theirs-bourne/tags', { body: { name: 'a' } })).status).toBe(404);
+        expect((await call('delete', userId, `/cards/${theirs}/tags/${tagId}`)).status).toBe(404);
     });
 });

@@ -85,6 +85,12 @@ const cardsWithTags = async (conn, rows) => {
     return rows.map((row) => toCard(row, tagsByCard.get(row.id) ?? []));
 };
 
+const cardOrFail = async (conn, ownerId, id) => {
+    const card = await waitingRepo.findCard(conn, ownerId, id);
+    if (!card) throw notFound('Card');
+    return card;
+};
+
 const justinCardOrFail = async (conn, ownerId, id) => {
     const card = await waitingRepo.findCard(conn, ownerId, id);
     if (!card) throw notFound('Card');
@@ -269,9 +275,8 @@ const trayCardRoute = (kind, schema) =>
 
         const reply = await inSweep(ownerId, async (conn) => {
             const card = await openCardOrFail(conn, ownerId, id);
-            if (card.card_owner === 'justin') {
+            if (card.card_owner === 'justin' && kind === 'done') {
                 // Justin's own cards never reach Bourne, so Done closes quietly with no tray line.
-                if (kind === 'reply') throw conflict('Justin cards take no reply');
                 return { card: await toCardWithTags(conn, await waitingRepo.closeCard(conn, ownerId, id)) };
             }
 
@@ -297,7 +302,7 @@ router.post(
         const ownerId = req.user.id;
 
         const { card, isLinkedNow } = await inSweep(ownerId, async (conn) => {
-            const row = await justinCardOrFail(conn, ownerId, id);
+            const row = await cardOrFail(conn, ownerId, id);
             const tag = await tagsRepo.findOrCreate(conn, ownerId, name);
             const linked = await cardTagsRepo.link(conn, row.id, tag.id);
 
@@ -318,7 +323,7 @@ router.delete(
         const ownerId = req.user.id;
 
         const card = await inSweep(ownerId, async (conn) => {
-            const row = await justinCardOrFail(conn, ownerId, id);
+            const row = await cardOrFail(conn, ownerId, id);
             if (!(await cardTagsRepo.unlink(conn, row.id, tagId))) throw notFound('Tag');
             await tagsRepo.removeOrphans(conn, ownerId);
 

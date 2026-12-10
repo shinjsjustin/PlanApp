@@ -155,11 +155,11 @@ Justin cards only. Body with any of `title`, `dueDate`, `dueTime`, `placeId`, `t
 
 ### POST /api/waiting/cards/:id/tags
 
-Justin cards only. Body `{ "name": "Home" }`. Answers `{ "card": ... }`: 201 when the tag was added, 200 when the card already had it. 404 or 409 as for PATCH.
+Cards of either owner. Body `{ "name": "Home" }`. Answers `{ "card": ... }`: 201 when the tag was added, 200 when the card already had it. 404 when there is no such card.
 
 ### DELETE /api/waiting/cards/:id/tags/:tagId
 
-Justin cards only. Removes the tag from the card and deletes it if nothing else uses it. Answers `{ "card": ... }`; 404 when the card does not have that tag.
+Cards of either owner. Removes the tag from the card and deletes it if nothing else uses it. Answers `{ "card": ... }`; 404 when the card does not have that tag.
 
 ### POST /api/waiting/cards/:id/done
 
@@ -172,7 +172,7 @@ curl -s -X POST https://planapp.example.com/api/waiting/cards/venue/done -H "Aut
 
 ### POST /api/waiting/cards/:id/reply
 
-Body `{ "text": "Yes please" }`, 1 to 2000 characters. Same as done, with a `Reply on` line. Answers `{ "trayLine": ... }`. A justin card takes no reply: 409 `Justin cards take no reply`.
+Body `{ "text": "Yes please" }`, 1 to 2000 characters. Same as done, with a `Reply on` line, on a card of either owner. Answers `{ "trayLine": ... }`; a reply on a justin card adds a tray line for Bourne and takes the card off the list. 409 when the card is not open.
 
 ```bash
 curl -s -X POST https://planapp.example.com/api/waiting/cards/venue/reply -H "Authorization: Bearer $TOKEN" \
