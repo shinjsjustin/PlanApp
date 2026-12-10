@@ -55,27 +55,38 @@ export default function TrackTimeline({ items, today, onDone, onChangeDeadline, 
 
                             return (
                                 <div key={item.id} className="track-row">
-                                    <div className="track-row-line">
-                                        <span className="chore-timeline-label" title={item.text}>{item.text}</span>
-                                        <span className="chore-timeline-lane">
-                                            <span
-                                                className={barClass(bar)}
-                                                style={{ left: percent(bar.left), width: percent(bar.width), background: item.projectColor }}
-                                            />
-                                        </span>
-                                    </div>
-                                    <div className="track-row-detail">
-                                        <span className="track-row-project" style={{ color: item.projectColor }}>{item.projectTitle}</span>
-                                        <span className="track-row-due">Due {item.dueDate}</span>
-                                        <button type="button" className="chore-done" onClick={() => onDone(item)}>Done</button>
-                                        <button type="button" onClick={() => onChangeDeadline(item)}>Change deadline</button>
-                                        <button type="button" onClick={() => onRemove(item)}>Remove</button>
-                                    </div>
+                                    <span className="chore-timeline-label" title={item.text}>{item.text}</span>
+                                    <span className="chore-timeline-lane">
+                                        <span
+                                            className={barClass(bar)}
+                                            style={{ left: percent(bar.left), width: percent(bar.width), background: item.projectColor }}
+                                        />
+                                    </span>
                                 </div>
                             );
                         })}
                     </div>
                 </div>
+            )}
+            {items.length > 0 && (
+                <ul className="track-list">
+                    {items.map((item) => (
+                        <li key={item.id} className="track-list-item" style={{ borderLeftColor: item.projectColor }}>
+                            <div className="track-list-text">
+                                <span className="track-list-title">{item.text}</span>
+                                <span className="track-list-meta">
+                                    <span className="track-row-project" style={{ color: item.projectColor }}>{item.projectTitle}</span>
+                                    <span className="track-row-due">Due {item.dueDate}</span>
+                                </span>
+                            </div>
+                            <div className="track-list-actions">
+                                <button type="button" onClick={() => onDone(item)}>Done</button>
+                                <button type="button" onClick={() => onChangeDeadline(item)}>Change deadline</button>
+                                <button type="button" onClick={() => onRemove(item)}>Remove</button>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
             )}
         </section>
     );
