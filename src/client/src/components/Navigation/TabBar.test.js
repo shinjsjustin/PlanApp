@@ -43,6 +43,10 @@ describe('TabBar', () => {
         expect(TAB_PATHS).not.toContain('/reminders');
     });
 
+    it('drops /rhythm from the tab paths', () => {
+        expect(TAB_PATHS).not.toContain('/rhythm');
+    });
+
     it('renders nothing on /projects/7, the project has its own bar', () => {
         renderAt('/projects/7');
         expect(screen.queryByRole('navigation')).toBeNull();

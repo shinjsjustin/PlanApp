@@ -1,9 +1,9 @@
-import ProtectedRoute from './config/ProtectedRoute';
-import RhythmPage from './components/Rhythm/RhythmPage';
+import { Navigate } from 'react-router-dom';
 import routes from './routes';
 
-test('mounts RhythmPage at /rhythm behind ProtectedRoute', () => {
+test('/rhythm is a replace redirect to /calendar', () => {
     const route = routes.find((r) => r.path === '/rhythm');
-    expect(route.element.type).toBe(ProtectedRoute);
-    expect(route.element.props.children.type).toBe(RhythmPage);
+    expect(route.element.type).toBe(Navigate);
+    expect(route.element.props.to).toBe('/calendar');
+    expect(route.element.props.replace).toBe(true);
 });
