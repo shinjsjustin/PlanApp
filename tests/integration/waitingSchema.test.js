@@ -37,6 +37,8 @@ const TABLES = {
         { name: 'location_trigger', type: "enum('none','arrive','leave')", nullable: false },
         { name: 'closed_at', type: INSTANT, nullable: true },
         { name: 'source_reminder_id', type: 'int unsigned', nullable: true },
+        { name: 'source_todo_id', type: 'int unsigned', nullable: true },
+        { name: 'tracked_at', type: INSTANT, nullable: true },
     ],
     waiting_card_tags: [
         { name: 'card_id', type: 'int unsigned', nullable: false },
@@ -106,6 +108,8 @@ const UNIQUES = {
 
 const MORE_UNIQUES = [['waiting_cards', ['source_reminder_id']]];
 
+const SOURCE_TODO_INDEX = ['source_todo_id'];
+
 const SWEEP_INDEXES = {
     waiting_gates: ['status', 'closes_at'],
     waiting_tray_lines: ['owner_id', 'batch_id'],
@@ -116,6 +120,7 @@ const FKS = {
     waiting_cards: [
         { col: 'owner_id', ref: 'users', rule: 'CASCADE' },
         { col: 'place_id', ref: 'places', rule: 'SET NULL' },
+        { col: 'source_todo_id', ref: 'todos', rule: 'CASCADE' },
     ],
     waiting_card_tags: [
         { col: 'card_id', ref: 'waiting_cards', rule: 'CASCADE' },
@@ -200,6 +205,10 @@ describe('waiting schema on the test database', () => {
 
     it.each(MORE_UNIQUES)('%s has its unique key on %j', async (table, columns) => {
         expect(await indexesOf(table)).toContainEqual({ unique: true, columns });
+    });
+
+    it('indexes waiting_cards.source_todo_id without making it unique', async () => {
+        expect(await indexesOf('waiting_cards')).toContainEqual({ unique: false, columns: SOURCE_TODO_INDEX });
     });
 
     it('keeps one tag link per card and tag', async () => {

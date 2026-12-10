@@ -137,6 +137,10 @@
 -- key. Add them in place rather than re-running this file
 -- (db/migration/2026-12-09_add_frontier.sql).
 --
+-- A database created before Track is missing two waiting_cards columns, a key and
+-- a foreign key. Add them in place rather than re-running this file
+-- (db/migration/2026-12-10_add_track.sql).
+--
 -- Apply with:
 --   mysql -u <user> -p <database> < src/db/schema.sql
 
@@ -635,6 +639,8 @@ CREATE TABLE `waiting_cards` (
   `location_trigger` enum('none','arrive','leave') NOT NULL DEFAULT 'none',
   `closed_at`     datetime(3) DEFAULT NULL,
   `source_reminder_id` int unsigned DEFAULT NULL,
+  `source_todo_id` int unsigned DEFAULT NULL,
+  `tracked_at`    datetime(3) DEFAULT NULL,
   `created_at`    datetime(3) NOT NULL,
   `updated_at`    datetime(3) NOT NULL,
   `updated_by`    enum('justin','bourne','server') NOT NULL,
@@ -642,10 +648,13 @@ CREATE TABLE `waiting_cards` (
   UNIQUE KEY `uq_waiting_cards_owner_external` (`owner_id`, `external_id`),
   UNIQUE KEY `uq_waiting_cards_source_reminder` (`source_reminder_id`),
   KEY `idx_waiting_cards_place` (`place_id`),
+  KEY `idx_waiting_cards_source_todo` (`source_todo_id`),
   CONSTRAINT `fk_waiting_cards_owner`
     FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_waiting_cards_place`
-    FOREIGN KEY (`place_id`) REFERENCES `places` (`id`) ON DELETE SET NULL
+    FOREIGN KEY (`place_id`) REFERENCES `places` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_waiting_cards_source_todo`
+    FOREIGN KEY (`source_todo_id`) REFERENCES `todos` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE `waiting_card_tags` (
