@@ -19,18 +19,19 @@ const COMPLETE = 'complete';
 
 /**
  * Open to-dos in a project's Frontier, own then linked, that no live mirror tracks.
- * Own means in the is_frontier sequence; linked means frontier_position set elsewhere.
+ * Own means in the is_frontier sequence; linked means frontier_position set elsewhere,
+ * including a to-do with no sequence, so the join on sequences is a LEFT JOIN.
  */
 const listTray = async (conn, ownerId) => {
     const [rows] = await conn.execute(
         `SELECT ${TODO_PROJECT}
          FROM todos t
-         JOIN sequences s ON s.id = t.sequence_id
          JOIN projects p ON p.id = t.project_id
+         LEFT JOIN sequences s ON s.id = t.sequence_id
          WHERE p.owner_id = ? AND t.status <> ?
             AND (s.is_frontier = 1 OR t.frontier_position IS NOT NULL)
             AND NOT EXISTS (SELECT 1 FROM waiting_cards c WHERE c.source_todo_id = t.id AND c.status <> 'done')
-         ORDER BY p.title, p.id, (s.is_frontier IS NULL), IF(s.is_frontier = 1, t.position, t.frontier_position), t.id`,
+         ORDER BY p.title, p.id, (COALESCE(s.is_frontier, 0) <> 1), IF(s.is_frontier = 1, t.position, t.frontier_position), t.id`,
         [ownerId, COMPLETE]
     );
 

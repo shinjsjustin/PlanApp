@@ -74,6 +74,20 @@ describe('trackRepo', () => {
             ]);
         });
 
+        it('lists a linked Frontier to-do that has no sequence, after the own ones', async () => {
+            const p = await makeProject(ownerId, 'P');
+            const own = await makeTodo(p, p.frontierId, 'own', { position: 1 });
+            const loose = await makeTodo(p, null, 'loose linked', { frontierPosition: 1 });
+            await makeTodo(p, null, 'loose unlinked');
+
+            const rows = await repo.listTray(getConn(), ownerId);
+
+            expect(rows.map((r) => [r.todo_id, r.text])).toEqual([
+                [own, 'own'],
+                [loose, 'loose linked'],
+            ]);
+        });
+
         it('drops a to-do with a live mirror, keeps one whose mirror is done, and hides other owners', async () => {
             const p = await makeProject(ownerId, 'P');
             const q2 = await makeProject(otherId, 'Q');
