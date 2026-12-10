@@ -2,6 +2,8 @@ import { useCallback, useMemo } from 'react';
 
 import { sortByPosition } from '../lib/graph';
 import {
+    cascadeFrontierLink,
+    cascadeFrontierUnlink,
     cascadeLayerRemoval,
     cascadeSequenceMove,
     cascadeSequenceRemoval,
@@ -300,6 +302,31 @@ const useProjectMutations = () => {
         [removeEntity, state]
     );
 
+    // Linking files no copy: the to-do keeps its sequence and gains a place in
+    // the Frontier, so the other linked to-dos shift around it.
+    const linkTodoToFrontier = useCallback(
+        (todoId, position) =>
+            updateEntity('todos', todoId, {
+                path: `/todos/${todoId}/frontier`,
+                method: 'put',
+                changes: { frontierPosition: position },
+                body: { position },
+                also: cascadeFrontierLink(state, todoId, position),
+            }),
+        [updateEntity, state]
+    );
+
+    const unlinkTodoFromFrontier = useCallback(
+        (todoId) =>
+            updateEntity('todos', todoId, {
+                path: `/todos/${todoId}/frontier`,
+                method: 'delete',
+                changes: { frontierPosition: null },
+                also: cascadeFrontierUnlink(state, todoId),
+            }),
+        [updateEntity, state]
+    );
+
     const importLayer = useCallback(
         (schema, afterLayerId = null) =>
             importSchema(`/projects/${projectId}/layers/import`,
@@ -335,6 +362,8 @@ const useProjectMutations = () => {
             moveTodo,
             moveTodoToUnorganized,
             deleteTodo,
+            linkTodoToFrontier,
+            unlinkTodoFromFrontier,
             importLayer,
             importSequences,
         }),
@@ -360,6 +389,8 @@ const useProjectMutations = () => {
             moveTodo,
             moveTodoToUnorganized,
             deleteTodo,
+            linkTodoToFrontier,
+            unlinkTodoFromFrontier,
             importLayer,
             importSequences,
         ]

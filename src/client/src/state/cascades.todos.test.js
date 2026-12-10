@@ -1,4 +1,6 @@
 import {
+    cascadeFrontierLink,
+    cascadeFrontierUnlink,
     cascadeTodoMove,
     cascadeTodoRemoval,
 } from './cascades';
@@ -258,5 +260,100 @@ describe('reordering a to-do inside its own list', () => {
             [1006, 0],
             [1000, 1],
         ]);
+    });
+});
+
+// A to-do linked into the Frontier keeps its own sequence; `frontierPosition` is
+// its place among the project's linked to-dos, dense 0..n-1.
+describe('Frontier links', () => {
+    const FRONTIER_ID = 300;
+
+    /** 1001..1003 linked at 0..2 in that order; 1000 and the rest unlinked. */
+    const withLinks = () =>
+        apply(loaded(), [
+            entityAdded('sequences', { id: FRONTIER_ID, projectId: 1, layerId: 30, title: 'Frontier', isFrontier: true, position: 0 }),
+            entityUpdated('todos', 1001, { frontierPosition: 0 }),
+            entityUpdated('todos', 1002, { frontierPosition: 1 }),
+            entityUpdated('todos', 1003, { frontierPosition: 2 }),
+        ]);
+
+    const linkOrder = (state) =>
+        Object.values(state.todos)
+            .filter((todo) => todo.frontierPosition != null)
+            .map((todo) => [todo.id, todo.frontierPosition])
+            .sort((a, b) => a[1] - b[1]);
+
+    test('linking in the middle shifts later links down', () => {
+        const state = withLinks();
+
+        const next = apply(state, [
+            entityUpdated('todos', 1000, { frontierPosition: 1 }),
+            ...cascadeFrontierLink(state, 1000, 1),
+        ]);
+
+        expect(linkOrder(next)).toEqual([[1001, 0], [1000, 1], [1002, 2], [1003, 3]]);
+    });
+
+    test('repositioning a linked to-do shifts only those it passed', () => {
+        const state = withLinks();
+
+        const next = apply(state, [
+            entityUpdated('todos', 1001, { frontierPosition: 2 }),
+            ...cascadeFrontierLink(state, 1001, 2),
+        ]);
+
+        expect(linkOrder(next)).toEqual([[1002, 0], [1003, 1], [1001, 2]]);
+    });
+
+    test('unlinking closes the gap', () => {
+        const state = withLinks();
+
+        const next = apply(state, [
+            entityUpdated('todos', 1001, { frontierPosition: null }),
+            ...cascadeFrontierUnlink(state, 1001),
+        ]);
+
+        expect(linkOrder(next)).toEqual([[1002, 0], [1003, 1]]);
+    });
+
+    test('deleting a linked to-do closes the gap', () => {
+        const state = withLinks();
+
+        const next = apply(state, [entityRemoved('todos', 1002), ...cascadeTodoRemoval(state, 1002)]);
+
+        expect(linkOrder(next)).toEqual([[1001, 0], [1003, 1]]);
+    });
+
+    test('deleting an unlinked to-do leaves links alone', () => {
+        const state = withLinks();
+
+        const next = apply(state, [entityRemoved('todos', 1000), ...cascadeTodoRemoval(state, 1000)]);
+
+        expect(linkOrder(next)).toEqual([[1001, 0], [1002, 1], [1003, 2]]);
+    });
+
+    test('moving a linked to-do into the Frontier sequence unlinks it and closes the gap', () => {
+        const state = withLinks();
+        const placement = { sequenceId: FRONTIER_ID, position: 0 };
+
+        const next = apply(state, [
+            entityUpdated('todos', 1002, placement),
+            ...cascadeTodoMove(state, 1002, placement),
+        ]);
+
+        expect(next.todos[1002].frontierPosition).toBeNull();
+        expect(linkOrder(next)).toEqual([[1001, 0], [1003, 1]]);
+    });
+
+    test('moving a linked to-do into another sequence keeps its link', () => {
+        const state = withLinks();
+        const placement = { sequenceId: 101, position: 0 };
+
+        const next = apply(state, [
+            entityUpdated('todos', 1002, placement),
+            ...cascadeTodoMove(state, 1002, placement),
+        ]);
+
+        expect(linkOrder(next)).toEqual([[1001, 0], [1002, 1], [1003, 2]]);
     });
 });

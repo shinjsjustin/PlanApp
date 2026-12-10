@@ -10,6 +10,7 @@
 // Everything here is a pure function of the state it is given. It reads that
 // state and returns new action objects; it never writes to it.
 
+import { frontierSequenceOf, linkedTodos } from '../lib/frontierLinks';
 import { sortByPosition } from '../lib/graph';
 import { entityRemoved, entityUpdated } from './projectActions';
 
@@ -94,6 +95,41 @@ const freeTodos = (state, sequences) => {
     );
 };
 
+/**
+ * Renumbers the linked to-dos to 0..n-1 in `orderedIds` order, touching only the
+ * ones whose place changed. The to-do being linked or unlinked is not renumbered
+ * here: the caller's own `entityUpdated` sets its `frontierPosition`.
+ */
+const renumberLinks = (state, orderedIds, skipId) =>
+    orderedIds
+        .map((id, index) => [id, index])
+        .filter(([id, index]) => id !== skipId && state.todos[id].frontierPosition !== index)
+        .map(([id, index]) => entityUpdated('todos', id, { frontierPosition: index }));
+
+const linkedIdsWithout = (state, todoId) =>
+    linkedTodos(state)
+        .map((todo) => todo.id)
+        .filter((id) => id !== todoId);
+
+/** Closes the gap a to-do leaves in the Frontier, if it was linked. */
+const closeLinkGap = (state, todo) =>
+    todo.frontierPosition == null ? [] : renumberLinks(state, linkedIdsWithout(state, todo.id));
+
+/** Links a to-do at `position`, or repositions it, shifting the others around it. */
+export const cascadeFrontierLink = (state, todoId, position) => {
+    requireEntity(state, 'todos', todoId);
+    const ids = linkedIdsWithout(state, todoId);
+
+    return renumberLinks(state, [...ids.slice(0, position), todoId, ...ids.slice(position)], todoId);
+};
+
+/** Unlinks a to-do, closing the gap it leaves. */
+export const cascadeFrontierUnlink = (state, todoId) => {
+    requireEntity(state, 'todos', todoId);
+
+    return renumberLinks(state, linkedIdsWithout(state, todoId));
+};
+
 /** Makes room for a layer arriving at `index`, top to bottom. */
 export const shiftLayersForInsert = (state, index) =>
     makeRoom('layers', layersOf(state), index);
@@ -134,7 +170,10 @@ export const cascadeLayerRemoval = (state, layerId) => {
 export const cascadeTodoRemoval = (state, todoId) => {
     const todo = requireEntity(state, 'todos', todoId);
 
-    return closeGap('todos', todosIn(state, todo.sequenceId), todo.position);
+    return [
+        ...closeGap('todos', todosIn(state, todo.sequenceId), todo.position),
+        ...closeLinkGap(state, todo),
+    ];
 };
 
 /**
@@ -154,16 +193,22 @@ export const cascadeTodoRemoval = (state, todoId) => {
 export const cascadeTodoMove = (state, todoId, { sequenceId, position }) => {
     const todo = requireEntity(state, 'todos', todoId);
 
+    // Filed into the Frontier itself, a to-do no longer needs a link to be there.
+    const isIntoFrontier = sequenceId !== null && sequenceId === frontierSequenceOf(state)?.id;
+    const unlink =
+        isIntoFrontier && todo.frontierPosition != null
+            ? [entityUpdated('todos', todoId, { frontierPosition: null }), ...closeLinkGap(state, todo)]
+            : [];
+
     if (todo.sequenceId === sequenceId) {
-        return shiftPassedOver(
-            'todos',
-            todosIn(state, sequenceId),
-            todo.position,
-            position
-        );
+        return [
+            ...unlink,
+            ...shiftPassedOver('todos', todosIn(state, sequenceId), todo.position, position),
+        ];
     }
 
     return [
+        ...unlink,
         ...closeGap('todos', todosIn(state, todo.sequenceId), todo.position),
         ...makeRoom('todos', todosIn(state, sequenceId), position),
     ];
