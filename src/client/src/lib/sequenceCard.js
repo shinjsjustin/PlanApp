@@ -9,6 +9,7 @@ import {
     sortByPosition,
     todoCountsOf,
 } from './graph';
+import { linkedTodos } from './frontierLinks';
 
 /** The lifecycle faces of a card. */
 export const CARD_STATE = {
@@ -39,11 +40,19 @@ export const sequenceCardModel = ({ sequence, todos }) => {
     const own = sortByPosition(todos.filter((todo) => todo.sequenceId === sequence.id));
     const counts = todoCountsOf(sequence, todos);
 
+    // A link files no copy, so a linked to-do is counted only here, in the
+    // Frontier's own remaining, and not as one of its own.
+    const linked = sequence.isFrontier
+        ? linkedTodos({ todos }).filter((todo) => todo.sequenceId !== sequence.id)
+        : [];
+    const openLinkedCount = linked.filter((todo) => todo.status !== TODO_STATUS.complete).length;
+
     const done = own.filter((todo) => todo.status === TODO_STATUS.complete);
     const outstanding = own.filter((todo) => todo.status !== TODO_STATUS.complete);
     return {
         state: cardStateOf({ sequence, counts }),
-        counts,
+        counts: { ...counts, remaining: counts.remaining + openLinkedCount },
+        linked,
         // The whole of the sequence's to-dos in display order, for the callers
         // that still think in one list: the drop targets and the delete prompt.
         own,

@@ -13,7 +13,9 @@
 //
 //   - A to-do waiting in the unorganized panel may be filed into any sequence.
 //   - A to-do already in a sequence may only be reordered inside that same
-//     sequence. Dragging one to a different sequence is out of scope (spec 2).
+//     sequence. Dragging one to a different sequence is out of scope (spec 2),
+//     with one exception: the Frontier takes any filed to-do as a link, which
+//     leaves the to-do in its own sequence.
 //   - Nothing may be dragged back to the unorganized panel; that is the per-item
 //     menu action, not a drag (spec 2).
 //
@@ -76,10 +78,10 @@ export const dropTargetKindOf = (target) => {
  * This is what the cards consult while a drag is in flight, so an ineligible
  * target can say so before the drop rather than swallowing it silently.
  */
-export const isEligibleDropTarget = (activeTodo, targetSequenceId) => {
+export const isEligibleDropTarget = (activeTodo, targetSequenceId, isFrontier = false) => {
     if (!activeTodo) return false;
     if (targetSequenceId === null || targetSequenceId === undefined) return false;
-    if (activeTodo.sequenceId === null) return true;
+    if (activeTodo.sequenceId === null || isFrontier) return true;
 
     return activeTodo.sequenceId === targetSequenceId;
 };
@@ -123,7 +125,19 @@ const positionWithinList = (target, list, from) => {
  * cannot go is an ordinary gesture, not a fault.
  */
 export const resolveTodoPlacement = ({ activeTodo, target, todos }) => {
-    if (!target || !isEligibleDropTarget(activeTodo, target.sequenceId)) return null;
+    if (!target || !isEligibleDropTarget(activeTodo, target.sequenceId, target.isFrontier)) {
+        return null;
+    }
+
+    const isFiledElsewhere =
+        activeTodo.sequenceId !== null && activeTodo.sequenceId !== target.sequenceId;
+
+    if (target.isFrontier && isFiledElsewhere) {
+        if (activeTodo.frontierPosition != null) return null;
+
+        const linkedCount = todos.filter((todo) => todo.frontierPosition != null).length;
+        return { frontierLink: true, position: linkedCount };
+    }
 
     const list = listOf(todos, 'sequenceId', target.sequenceId);
 

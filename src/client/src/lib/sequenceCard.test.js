@@ -189,3 +189,31 @@ describe('sequenceCardModel', () => {
         });
     });
 });
+
+describe('the Frontier model', () => {
+    const frontier = sequence({ id: 9, isFrontier: true });
+    const own = todo(1, 'incomplete', 0, { sequenceId: 9 });
+    const linkedOpen = todo(2, 'incomplete', 0, { sequenceId: 1, frontierPosition: 1 });
+    const linkedFirst = todo(3, 'complete', 1, { sequenceId: 2, frontierPosition: 0 });
+    const unlinked = todo(4, 'incomplete', 1, { sequenceId: 1, frontierPosition: null });
+
+    test('lists linked to-dos in frontier order after its own', () => {
+        const model = sequenceCardModel({ sequence: frontier, todos: [unlinked, linkedOpen, own, linkedFirst] });
+
+        expect(model.own.map((t) => t.id)).toEqual([1]);
+        expect(model.linked.map((t) => t.id)).toEqual([3, 2]);
+    });
+
+    test('counts only open linked to-dos in remaining', () => {
+        const model = sequenceCardModel({ sequence: frontier, todos: [own, linkedOpen, linkedFirst] });
+
+        expect(model.counts.remaining).toBe(2);
+    });
+
+    test('leaves an ordinary sequence with no linked to-dos', () => {
+        const model = sequenceCardModel({ sequence: sequence(), todos: [linkedOpen] });
+
+        expect(model.linked).toEqual([]);
+        expect(model.counts.remaining).toBe(1);
+    });
+});

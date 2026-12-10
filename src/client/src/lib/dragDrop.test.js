@@ -106,6 +106,46 @@ describe('reordering a to-do inside its own sequence', () => {
     });
 });
 
+describe('dropping a to-do onto the Frontier', () => {
+    const FRONTIER_TODOS = [
+        { id: 1000, sequenceId: null, position: 0, frontierPosition: null },
+        { id: 2000, sequenceId: 100, position: 0, frontierPosition: null },
+        { id: 2001, sequenceId: 100, position: 1, frontierPosition: 0 },
+        { id: 3000, sequenceId: 200, position: 0, frontierPosition: 1 },
+        { id: 4000, sequenceId: 300, position: 0, frontierPosition: null },
+    ];
+    const frontier = (kind = DROP_TARGET.append) => ({ kind, sequenceId: 300, index: 0, isFrontier: true });
+    const onFrontier = (id, target = frontier()) =>
+        resolveTodoPlacement({
+            activeTodo: FRONTIER_TODOS.find((item) => item.id === id),
+            target,
+            todos: FRONTIER_TODOS,
+        });
+
+    test('links a to-do filed elsewhere at the end of the linked list', () => {
+        expect(onFrontier(2000)).toEqual({ frontierLink: true, position: 2 });
+    });
+
+    test('links wherever on the Frontier it lands', () => {
+        expect(onFrontier(2000, frontier(DROP_TARGET.gap))).toEqual({ frontierLink: true, position: 2 });
+        expect(onFrontier(2000, frontier(DROP_TARGET.item))).toEqual({ frontierLink: true, position: 2 });
+    });
+
+    test('asks for nothing when the to-do is already linked', () => {
+        expect(onFrontier(2001)).toBeNull();
+    });
+
+    test('still files an unorganized to-do into the Frontier', () => {
+        expect(onFrontier(1000)).toEqual({ sequenceId: 300, position: 1 });
+    });
+
+    test('is eligible for a filed to-do only because it is the Frontier', () => {
+        const filed = FRONTIER_TODOS[1];
+        expect(isEligibleDropTarget(filed, 300, true)).toBe(true);
+        expect(isEligibleDropTarget(filed, 300)).toBe(false);
+    });
+});
+
 describe('a drop the target will not accept', () => {
     test('asks for no move when a filed to-do lands on another sequence', () => {
         expect(placement(2000, append(200))).toBeNull();

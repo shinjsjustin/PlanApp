@@ -43,7 +43,10 @@ const STATUS_LABELS = {
 
 const CHECK = '✓';
 
-const TodoItem = ({ todo, drag = null }) => {
+// A row linked into the Frontier says where the to-do lives and offers to drop
+// the link; it takes no drag handle, because the to-do is already draggable
+// from its home sequence under the same id.
+const TodoItem = ({ todo, drag = null, homeTitle = null, onUnlink = null }) => {
     const { setTodoStatus, setTodoPlace, moveTodoToUnorganized, deleteTodo } = useProjectMutations();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isNoteOpen, setIsNoteOpen] = useState(false);
@@ -157,6 +160,21 @@ const TodoItem = ({ todo, drag = null }) => {
             >
                 {todo.text}
             </span>
+
+            {homeTitle !== null && (
+                <span className="todo-item-home">{homeTitle}</span>
+            )}
+
+            {onUnlink && (
+                <button
+                    type="button"
+                    className="todo-item-unlink"
+                    aria-label={`Unlink “${todo.text}” from the Frontier`}
+                    onClick={onUnlink}
+                >
+                    Unlink
+                </button>
+            )}
 
             {hasNote && (
                 <button

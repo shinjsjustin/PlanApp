@@ -18,6 +18,8 @@ import { TODO_STATUS, sequenceStatus } from '../../lib/graph';
 import { STATUS_LABELS, sequenceCardModel } from '../../lib/sequenceCard';
 import { clientKeyOf } from '../../state/projectReducer';
 import { useActiveDragTodo } from '../../state/DragContext';
+import { useProjectContext } from '../../state/ProjectContext';
+import TodoItem from './TodoItem';
 
 // One sequence on the canvas.
 //
@@ -73,18 +75,25 @@ const SequenceCard = ({
         setSequenceCollapsed,
         setSequencePlace,
         setTodoStatus,
+        unlinkTodoFromFrontier,
     } = useProjectMutations();
+    const { state } = useProjectContext();
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
     const activeDragTodo = useActiveDragTodo();
-    const isEligibleTarget = isEligibleDropTarget(activeDragTodo, sequence.id);
+    const isEligibleTarget = isEligibleDropTarget(activeDragTodo, sequence.id, sequence.isFrontier);
 
     // The card body is the append target: a to-do let go on it joins the end of
     // the list (spec section 4.7). The gaps inside it aim at a given index.
     const { isOver, setNodeRef } = useDroppable({
         id: `sequence-${sequence.id}`,
         disabled: !isEligibleTarget,
-        data: { dropTarget: { kind: DROP_TARGET.append, sequenceId: sequence.id } },
+        data: { dropTarget: {
+                kind: DROP_TARGET.append,
+                sequenceId: sequence.id,
+                isFrontier: Boolean(sequence.isFrontier),
+            },
+        },
     });
 
     /**
@@ -168,7 +177,7 @@ const SequenceCard = ({
 
     const className = [
         'sequence-card',
-        'has-delete-bubble',
+        sequence.isFrontier ? '' : 'has-delete-bubble',
         `sequence-card--${status}`,
         `sequence-card--state-${model.state}`,
         isCollapsed ? 'sequence-card--folded' : 'sequence-card--open',
@@ -243,10 +252,12 @@ const SequenceCard = ({
                 On the card face rather than in the body, so a collapsed card can
                 be deleted without opening it first. The prompt behind it is
                 unchanged: a card holding to-dos still asks. */}
-            <DeleteBubble
-                label={`Delete sequence “${sequence.title}”`}
-                onDelete={requestDelete}
-            />
+            {!sequence.isFrontier && (
+                <DeleteBubble
+                    label={`Delete sequence “${sequence.title}”`}
+                    onDelete={requestDelete}
+                />
+            )}
 
             {isCollapsed ? (
                 <SequenceCardCollapsed
@@ -323,6 +334,22 @@ const SequenceCard = ({
                                 </ul>
                             </SortableContext>
                         </div>
+
+                        {model.linked.length > 0 && (
+                            <ul
+                                className="sequence-card-linked-list"
+                                aria-label={`Linked to-dos in ${sequence.title}`}
+                            >
+                                {model.linked.map((todo) => (
+                                    <TodoItem
+                                        key={todo.id}
+                                        todo={todo}
+                                        homeTitle={state.sequences[todo.sequenceId]?.title ?? ''}
+                                        onUnlink={() => unlinkTodoFromFrontier(todo.id)}
+                                    />
+                                ))}
+                            </ul>
+                        )}
 
                         <SequenceDoneGroup
                             todos={model.done}

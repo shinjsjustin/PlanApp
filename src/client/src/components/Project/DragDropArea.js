@@ -85,7 +85,7 @@ export const detectCollisions = (args) => {
 
 const DragDropArea = ({ children }) => {
     const { state } = useProjectContext();
-    const { moveTodo, moveSequence } = useProjectMutations();
+    const { moveTodo, moveSequence, linkTodoToFrontier } = useProjectMutations();
     // What is in the air, as `{ kind, id }`, or null. One piece of state rather
     // than two, because exactly one thing is ever being dragged.
     const [active, setActive] = useState(null);
@@ -150,7 +150,8 @@ const DragDropArea = ({ children }) => {
                     todos: Object.values(state.todos),
                 });
 
-                if (placement) moveTodo(lifted.id, placement);
+                if (placement?.frontierLink) linkTodoToFrontier(lifted.id, placement.position);
+                else if (placement) moveTodo(lifted.id, placement);
                 return;
             }
 
@@ -167,7 +168,7 @@ const DragDropArea = ({ children }) => {
                 if (placement) moveSequence(lifted.id, placement);
             }
         },
-        [moveTodo, moveSequence, state.todos, state.sequences]
+        [moveTodo, moveSequence, linkTodoToFrontier, state.todos, state.sequences]
     );
 
     const handleDragCancel = useCallback(() => setActive(null), []);
