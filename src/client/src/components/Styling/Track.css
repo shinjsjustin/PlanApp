@@ -1,0 +1,123 @@
+.track-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+.track-heading {
+    margin: 0 0 var(--space-sm);
+    font-size: var(--font-md);
+}
+
+.track-error {
+    color: var(--chores-text);
+}
+
+.track-tray {
+    margin: var(--space-md) 0;
+    padding: var(--space-md);
+    background: var(--chores-surface);
+    border: 1px solid var(--chores-line);
+    border-radius: var(--radius-md);
+}
+
+.track-tray-project {
+    margin: var(--space-sm) 0 var(--space-xs);
+    font-size: var(--font-base);
+}
+
+.track-tray-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.track-tray-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-xs);
+    padding: var(--space-xs) var(--space-sm);
+    background: var(--chores-raised);
+    border-left: 4px solid var(--chores-line);
+    border-radius: var(--radius-sm);
+}
+
+.track-tray-entry--dragging {
+    opacity: 0.5;
+}
+
+.track-tray-text {
+    flex: 1;
+    cursor: grab;
+    touch-action: none;
+    overflow-wrap: anywhere;
+}
+
+.track-timeline--over {
+    outline: 2px dashed var(--chores-accent);
+}
+
+.track-row {
+    grid-column: 1 / -1;
+}
+
+.track-row-line {
+    display: flex;
+    height: 2rem;
+}
+
+.track-bar {
+    opacity: 0.85;
+}
+
+.track-row-detail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-sm);
+    font-size: var(--font-sm);
+}
+
+.track-row-due {
+    color: var(--chores-never);
+}
+
+.track-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 10;
+}
+
+.track-dialog {
+    display: grid;
+    gap: var(--space-md);
+    width: min(90vw, 22rem);
+    padding: var(--space-md);
+    background: var(--chores-surface);
+    color: var(--chores-text);
+    border: 1px solid var(--chores-line);
+    border-radius: var(--radius-md);
+}
+
+.track-dialog-title {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.track-dialog-field {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.track-dialog-actions {
+    display: flex;
+    gap: var(--space-sm);
+}
