@@ -3,7 +3,7 @@ import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 
 import useTrack from '../../hooks/useTrack';
 import { dropIntent } from '../../lib/trackDeadline';
-import GoogleConnectButton from '../Calendar/GoogleConnectButton';
+import GoogleConnectButton from '../Google/GoogleConnectButton';
 import LivedLink from '../Navigation/LivedLink';
 import DeadlineDialog from './DeadlineDialog';
 import TrackTimeline from './TrackTimeline';

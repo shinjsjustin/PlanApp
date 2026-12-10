@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import LivedView from '../Calendar/LivedView';
+import LivedView from './LivedView';
 import '../Styling/Track.css';
 
 const LivedPage = () => (
