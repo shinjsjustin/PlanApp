@@ -2,8 +2,6 @@
 
 const {
     toCalendarDay,
-    toCalendarEvent,
-    toCalendarItem,
     toCalendarNote,
     toLayer,
     toProject,
@@ -209,145 +207,6 @@ describe('serializers', () => {
         });
     });
 
-    describe('toCalendarItem', () => {
-        test('carries the display data a day column needs', () => {
-            // Arrange
-            const row = {
-                id: 7,
-                day_id: 4,
-                todo_id: 12,
-                start_minutes: 540,
-                duration_minutes: 60,
-                text: 'Wire up the token refresh',
-                status: 'incomplete',
-                project_id: 2,
-                project_title: 'Auth rewrite',
-                sequence_id: 9,
-                sequence_title: 'Session handling',
-                place_id: 5,
-            };
-
-            // Act + Assert
-            expect(toCalendarItem(row)).toEqual({
-                id: 7,
-                dayId: 4,
-                todoId: 12,
-                text: 'Wire up the token refresh',
-                status: 'incomplete',
-                projectId: 2,
-                projectTitle: 'Auth rewrite',
-                sequenceId: 9,
-                sequenceTitle: 'Session handling',
-                placeId: 5,
-                startMinutes: 540,
-                durationMinutes: 60,
-            });
-        });
-
-        test('serializes a sequence booking with its title as the text', () => {
-            // Arrange — a booking row with no to-do: the joins resolve through the sequence
-            const row = {
-                id: 8,
-                day_id: 4,
-                todo_id: null,
-                booked_sequence_id: 9,
-                start_minutes: 600,
-                duration_minutes: 90,
-                text: null,
-                status: null,
-                project_id: 2,
-                project_title: 'Auth rewrite',
-                sequence_id: 9,
-                sequence_title: 'Session handling',
-                place_id: 5,
-            };
-
-            // Act + Assert
-            expect(toCalendarItem(row)).toEqual({
-                id: 8,
-                dayId: 4,
-                kind: 'sequence',
-                todoId: null,
-                sequenceId: 9,
-                text: 'Session handling',
-                status: null,
-                projectId: 2,
-                projectTitle: 'Auth rewrite',
-                sequenceTitle: 'Session handling',
-                placeId: 5,
-                startMinutes: 600,
-                durationMinutes: 90,
-            });
-        });
-
-        test('nulls placeId when the row has no place', () => {
-            expect(toCalendarItem({ todo_id: 12 }).placeId).toBeNull();
-            expect(toCalendarItem({ todo_id: null }).placeId).toBeNull();
-        });
-
-        test('leaves a to-do item without a kind', () => {
-            const item = toCalendarItem({ id: 1, day_id: 4, todo_id: 12 });
-
-            expect(item).not.toHaveProperty('kind');
-        });
-
-
-        test('nulls the sequence for a to-do returned to the unorganized panel', () => {
-            // Arrange — the LEFT JOIN produces nulls rather than dropping the row
-            const row = {
-                id: 7,
-                day_id: 4,
-                todo_id: 12,
-                start_minutes: 0,
-                duration_minutes: 30,
-                text: 'Unfiled but still booked',
-                status: 'incomplete',
-                project_id: 2,
-                project_title: 'Auth rewrite',
-                sequence_id: null,
-                sequence_title: null,
-            };
-
-            // Act
-            const item = toCalendarItem(row);
-
-            // Assert
-            expect(item.sequenceId).toBeNull();
-            expect(item.sequenceTitle).toBeNull();
-            expect(item.text).toBe('Unfiled but still booked');
-            // Midnight is the one time a careless `|| fallback` would swallow.
-            expect(item.startMinutes).toBe(0);
-        });
-
-        test('still names itself once the to-do is ticked complete', () => {
-            // Arrange — the case the folded-in display data exists for: a
-            // completed to-do has left the pool, so the card can only draw its
-            // own name from the booking row.
-            const row = {
-                id: 7,
-                day_id: 4,
-                todo_id: 12,
-                start_minutes: 540,
-                duration_minutes: 60,
-                text: 'Wire up the token refresh',
-                status: 'complete',
-                project_id: 2,
-                project_title: 'Auth rewrite',
-                sequence_id: 9,
-                sequence_title: 'Session handling',
-            };
-
-            // Act
-            const item = toCalendarItem(row);
-
-            // Assert
-            expect(item.status).toBe('complete');
-            expect(item.text).toBe('Wire up the token refresh');
-            expect(item.projectTitle).toBe('Auth rewrite');
-            expect(item.sequenceTitle).toBe('Session handling');
-        });
-    });
-
     describe('toCalendarNote', () => {
         test('maps the row to the wire shape and drops timestamps', () => {
             // Arrange
@@ -372,37 +231,6 @@ describe('serializers', () => {
                 startMinutes: 540,
                 durationMinutes: 180,
             });
-        });
-    });
-
-    describe('toCalendarEvent', () => {
-        const row = {
-            id: 5,
-            day_id: 2,
-            google_event_id: 'g1',
-            title: 'Meet',
-            all_day: 0,
-            start_minutes: 600,
-            duration_minutes: 30,
-            location: '1 Main St',
-        };
-        const wire = {
-            id: 5,
-            dayId: 2,
-            googleEventId: 'g1',
-            title: 'Meet',
-            allDay: false,
-            startMinutes: 600,
-            durationMinutes: 30,
-        };
-
-        test('carries the location', () => {
-            expect(toCalendarEvent(row)).toEqual({ ...wire, location: '1 Main St' });
-        });
-
-        test('answers a null location when the row has none', () => {
-            expect(toCalendarEvent({ ...row, location: null })).toEqual({ ...wire, location: null });
-            expect(toCalendarEvent({ ...row, location: undefined })).toEqual({ ...wire, location: null });
         });
     });
 

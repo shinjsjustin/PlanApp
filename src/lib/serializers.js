@@ -108,62 +108,10 @@ const toCalendarDay = (row) => ({
 });
 
 /**
- * One booking, with the display data the day column needs folded in.
- *
- * A day column has to draw a name, tick a bubble and link to a project and a
- * sequence, and it cannot get those from the right-hand pool: a to-do leaves the
- * pool when it is completed, while its booking stays on screen. The booking must
- * retain its own display data; completion does not remove the booking.
- *
- * `sequenceId` is null when the to-do has since been returned to the unorganized
- * panel — `todos.sequence_id` is nullable, and nothing stops a to-do being
- * unfiled on the project page after it was booked here. The row still comes
- * back; the query reaches `sequences` through a LEFT JOIN for that reason.
- *
- * Times are integer minutes from midnight, never clock strings. Formatting is
- * the client's business.
- */
-const toSequenceBooking = (row) => ({
-    id: row.id,
-    dayId: row.day_id,
-    kind: 'sequence',
-    todoId: null,
-    sequenceId: row.booked_sequence_id,
-    text: row.sequence_title,
-    status: null,
-    projectId: row.project_id,
-    projectTitle: row.project_title,
-    sequenceTitle: row.sequence_title,
-    placeId: row.place_id ?? null,
-    startMinutes: row.start_minutes,
-    durationMinutes: row.duration_minutes,
-});
-
-const toTodoBooking = (row) => ({
-    id: row.id,
-    dayId: row.day_id,
-    todoId: row.todo_id,
-    text: row.text,
-    status: row.status,
-    projectId: row.project_id,
-    projectTitle: row.project_title,
-    sequenceId: row.sequence_id ?? null,
-    sequenceTitle: row.sequence_title ?? null,
-    placeId: row.place_id ?? null,
-    startMinutes: row.start_minutes,
-    durationMinutes: row.duration_minutes,
-});
-
-// A booking with no to-do is a sequence's (see `toSequenceBooking`).
-const toCalendarItem = (row) => (row.todo_id === null ? toSequenceBooking(row) : toTodoBooking(row));
-
-/**
  * One note on its way to the browser.
  *
- * Narrower than `toCalendarItem`, which has to carry a project and a sequence so
- * a booking can draw itself after leaving the pool. A note belongs to nothing
- * but its day and carries its own text, so there is nothing to join and nothing
- * to pass through.
+ * A note belongs to nothing but its day and carries its own text, so there is
+ * nothing to join and nothing to pass through.
  *
  * No timestamps: nothing in the UI shows when a note was written. No lane
  * either — that is derived in the browser from the day's notes (decision 5).
@@ -177,18 +125,6 @@ const toCalendarNote = (row) => ({
     text: row.text,
     startMinutes: row.start_minutes,
     durationMinutes: row.duration_minutes,
-});
-
-/** An imported Google event; `all_day` is a tinyint, so it becomes a boolean. */
-const toCalendarEvent = (row) => ({
-    id: row.id,
-    dayId: row.day_id,
-    googleEventId: row.google_event_id,
-    title: row.title,
-    allDay: Boolean(row.all_day),
-    startMinutes: row.start_minutes,
-    durationMinutes: row.duration_minutes,
-    location: row.location ?? null,
 });
 
 /** `owner_id` stays server-side. */
@@ -329,8 +265,6 @@ module.exports = {
     toChore,
     toChoreLog,
     toCalendarDay,
-    toCalendarEvent,
-    toCalendarItem,
     toCalendarNote,
     toLayer,
     toDatedSequence,

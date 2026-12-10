@@ -14,7 +14,6 @@ const VISUAL_USER = {
 };
 
 const LONG_LAYER_NAME = 'Structural analysis and load testing of the main rotor assembly';
-const AT_TEN = 600;
 const ONE_HOUR = 60;
 const AT_TWO_PM = 840;
 const AT_HALF_PAST_TWO = 870;
@@ -182,7 +181,7 @@ const seedLocal = async () => {
         const sequence = await send('post', `layers/${layerId}/sequences`, {});
         await send('patch', `sequences/${sequence.id}`, { title: todayTitle() });
 
-        const filed = await send('post', `projects/${project.id}/todos`, {
+        await send('post', `projects/${project.id}/todos`, {
             text: 'Pack the order',
             sequenceId: sequence.id,
         });
@@ -202,9 +201,6 @@ const seedLocal = async () => {
         await send('post', 'calendar/notes', {
             dayId: day.id, text: 'Overlapping reminder about the parts order',
             startMinutes: AT_HALF_PAST_TWO, durationMinutes: ONE_HOUR,
-        });
-        await send('put', 'calendar/items', {
-            placements: [{ todoId: filed.id, dayId: day.id, startMinutes: AT_TEN, durationMinutes: ONE_HOUR }],
         });
 
         const headOffice = await send('post', 'places', {

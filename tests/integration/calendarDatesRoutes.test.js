@@ -71,30 +71,6 @@ describe('appending days', () => {
         expect(first.body.data.date).toBe(today());
         expect(second.body.data.date).toBe(addDays(today(), 1));
     });
-
-    test('appendDays in PUT /items dates new days the same way', async () => {
-        const conn = getConn();
-        const ownerId = await createTestUser(conn);
-        const project = await projectsRepo.create(conn, { ownerId, title: 'P' });
-        const todo = await todosRepo.create(conn, { projectId: project.id, text: 'a' });
-        const other = await todosRepo.create(conn, { projectId: project.id, text: 'b' });
-        await insertDay(conn, ownerId, 0, '2030-05-01');
-
-        const response = await call('put', '/api/calendar/items', ownerId).send({
-            appendDays: 2,
-            placements: [
-                { todoId: todo.id, dayIndex: 1, startMinutes: 540, durationMinutes: 30 },
-                { todoId: other.id, dayIndex: 2, startMinutes: 540, durationMinutes: 30 },
-            ],
-        });
-
-        expect(response.status).toBe(200);
-        expect(response.body.data.days.map((day) => day.date)).toEqual([
-            '2030-05-01',
-            '2030-05-02',
-            '2030-05-03',
-        ]);
-    });
 });
 
 describe('POST /api/calendar/days/clear-past', () => {
