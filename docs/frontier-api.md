@@ -33,3 +33,23 @@ unlinked.
   Move the Frontier to another layer first to delete the layer.
 
 Other sequences and layers delete as before.
+
+## One-time tidy script
+
+`scripts/tidyFrontier.js` cleans up existing data for one owner:
+
+- gives each project its Frontier, in its first layer, when it has none;
+- deletes every sequence titled `Frontier <date>` (not the built-in) and the
+  to-dos filed in it;
+- appends each project note's text to the project's thoughts, oldest first,
+  separated by a blank line, then deletes the notes.
+
+```
+node scripts/tidyFrontier.js --owner <id>                          # dry run: counts only
+node scripts/tidyFrontier.js --owner <id> --apply --backup=<file>  # does it
+```
+
+Apply refuses unless `--backup` names an existing, non-empty file, so take a
+database dump first. It runs in one transaction, and a second apply changes
+nothing. Both modes print `frontiersToAdd`, `sequencesToDelete`,
+`todosToDelete` and `notesToMove`.
