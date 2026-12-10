@@ -133,6 +133,10 @@
 -- A database created before reminder tags is missing two tables. Apply in place
 -- rather than re-running this file (db/migration/2026-12-07_add_reminder_tags.sql).
 --
+-- A database created before the Frontier sequence is missing two columns and a
+-- key. Add them in place rather than re-running this file
+-- (db/migration/2026-12-09_add_frontier.sql).
+--
 -- Apply with:
 --   mysql -u <user> -p <database> < src/db/schema.sql
 
@@ -311,6 +315,7 @@ CREATE TABLE `sequences` (
   `description` text DEFAULT NULL,
   `is_blocked` tinyint(1) NOT NULL DEFAULT '0',
   `is_collapsed` tinyint(1) NOT NULL DEFAULT '0',
+  `is_frontier` tinyint(1) DEFAULT NULL,
   `owner` enum('justin','bourne') NOT NULL DEFAULT 'justin',
   `place_id` int unsigned DEFAULT NULL,
   `position` int NOT NULL,
@@ -319,6 +324,7 @@ CREATE TABLE `sequences` (
   PRIMARY KEY (`id`),
   KEY `idx_sequences_layer_position` (`layer_id`, `position`),
   KEY `idx_sequences_project` (`project_id`),
+  UNIQUE KEY `uq_sequences_project_frontier` (`project_id`, `is_frontier`),
   KEY `idx_sequences_place` (`place_id`),
   CONSTRAINT `fk_sequences_project`
     FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
@@ -347,6 +353,7 @@ CREATE TABLE `todos` (
   `completed_at` timestamp NULL DEFAULT NULL,
   `place_id` int unsigned DEFAULT NULL,
   `position` int NOT NULL,
+  `frontier_position` int DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

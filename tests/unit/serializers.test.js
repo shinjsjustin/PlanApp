@@ -73,6 +73,7 @@ describe('serializers', () => {
                 description: null,
                 isBlocked: true,
                 isCollapsed: false,
+                isFrontier: false,
                 owner: 'bourne',
                 placeId: null,
                 position: 2,
@@ -89,6 +90,20 @@ describe('serializers', () => {
         test('turns is_collapsed into a boolean too', () => {
             expect(toSequence({ is_collapsed: 1 }).isCollapsed).toBe(true);
             expect(toSequence({ is_collapsed: 0 }).isCollapsed).toBe(false);
+        });
+    });
+
+    describe('frontier fields', () => {
+        test('toSequence reports is_frontier as a boolean', () => {
+            expect(toSequence({ is_frontier: 1 }).isFrontier).toBe(true);
+            expect(toSequence({ is_frontier: null }).isFrontier).toBe(false);
+        });
+
+        test('toTodo carries frontier_position as a number or null', () => {
+            expect(toTodo({ frontier_position: 3 }).frontierPosition).toBe(3);
+            expect(toTodo({ frontier_position: 0 }).frontierPosition).toBe(0);
+            expect(toTodo({ frontier_position: null }).frontierPosition).toBeNull();
+            expect(toTodo({}).frontierPosition).toBeNull();
         });
     });
 
@@ -116,6 +131,7 @@ describe('serializers', () => {
                 note: null,
                 status: 'incomplete',
                 completedAt: null,
+                frontierPosition: null,
                 placeId: null,
                 position: 0,
                 createdAt: 'then',
