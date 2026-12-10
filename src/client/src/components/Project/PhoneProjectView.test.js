@@ -72,6 +72,31 @@ describe('PhoneProjectView', () => {
         expect(items.map((li) => li.textContent)).toEqual(['Todo 1', 'Todo 2']);
     });
 
+    test('the Frontier lists linked to-dos after its own, and other sequences do not', () => {
+        const frontier = { ...seq(300, 20, 'Frontier', 1), isFrontier: true };
+        const linked = { ...todo(7, 100, 'incomplete', 0), frontierPosition: 0 };
+        const own = todo(8, 300, 'incomplete', 0);
+        localStorage.setItem('planapp:lastSequence:1', '300');
+        const { state } = buildValue({ sequences: [seq(100, 10, 'Aerodynamics', 0), frontier], todos: [linked, own] });
+        const value = { ...buildValue(), state };
+        render(
+            <ProjectProvider value={value}>
+                <PhoneProjectView />
+            </ProjectProvider>
+        );
+
+        const items = within(screen.getByRole('list')).getAllByRole('listitem');
+        expect(items.map((li) => li.textContent)).toEqual(['Todo 8', 'Todo 7']);
+    });
+
+    test('a sequence that is not the Frontier ignores linked to-dos of other sequences', () => {
+        renderView({
+            todos: [{ ...todo(7, 101, 'incomplete', 0), frontierPosition: 0 }],
+        });
+
+        expect(screen.queryByText('Todo 7')).not.toBeInTheDocument();
+    });
+
     test('starts at the remembered sequence', () => {
         localStorage.setItem('planapp:lastSequence:1', '101');
         renderView();

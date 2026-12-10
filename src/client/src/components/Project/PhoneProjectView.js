@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useProjectContext } from '../../state/ProjectContext';
 import useSwipe from '../../hooks/useSwipe';
 import { sortByPosition } from '../../lib/graph';
+import { linkedTodos } from '../../lib/frontierLinks';
 import { readLastSequence, writeLastSequence } from '../../lib/lastSequence';
 import { buildSequenceGrid, initialSequenceId, layerNeighbours, stepSequence } from '../../lib/phoneSequences';
 import PhoneSequenceEditor from './PhoneSequenceEditor';
@@ -75,9 +76,13 @@ const PhoneProjectView = () => {
 
     const row = grid.find((r) => r.sequences.some((s) => s.id === currentId));
     const sequence = state.sequences[currentId];
-    const todos = sortByPosition(
+    const ownTodos = sortByPosition(
         Object.values(state.todos).filter((t) => t.sequenceId === currentId)
     );
+    // The Frontier also lists to-dos linked in from other sequences.
+    const todos = sequence.isFrontier
+        ? [...ownTodos, ...linkedTodos(state).filter((t) => t.sequenceId !== currentId)]
+        : ownTodos;
     const { above, below } = layerNeighbours(grid, currentId);
     const index = row.sequences.findIndex((s) => s.id === currentId);
 

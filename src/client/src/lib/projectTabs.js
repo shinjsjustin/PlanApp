@@ -1,6 +1,7 @@
 // Pure helpers for the project page tabs: no React, no fetch. `now` is always
 // passed in so callers and tests control the clock.
 import { TODO_STATUS, sortByPosition } from './graph';
+import { linkedTodos } from './frontierLinks';
 
 export const PROJECT_TABS = ['overview', 'todos', 'thoughts'];
 
@@ -65,18 +66,23 @@ export const changeTimeLabel = (createdAt, now) => {
 
 const isOpen = (todo) => todo.status !== TODO_STATUS.complete;
 
-/** Open to-dos of one sequence by position, each with its layer's title. */
+/** Open to-dos of one sequence by position, then open to-dos linked into the
+ *  Frontier by frontier position. Each row carries its home sequence's layer title. */
 export const frontierTodos = (state, sequenceId) => {
     const sequence = state.sequences[sequenceId];
 
     if (sequenceId == null || !sequence) return [];
 
-    const layerTitle = state.layers[sequence.layerId]?.title;
-    const own = Object.values(state.todos).filter(
-        (todo) => todo.sequenceId === sequenceId && isOpen(todo)
+    const own = sortByPosition(
+        Object.values(state.todos).filter((todo) => todo.sequenceId === sequenceId && isOpen(todo))
     );
+    const ownIds = new Set(own.map((todo) => todo.id));
+    const linked = linkedTodos(state).filter((todo) => isOpen(todo) && !ownIds.has(todo.id));
 
-    return sortByPosition(own).map((todo) => ({ todo, layerTitle }));
+    return [...own, ...linked].map((todo) => ({
+        todo,
+        layerTitle: state.layers[state.sequences[todo.sequenceId]?.layerId]?.title,
+    }));
 };
 
 export const openTodoCount = (state) => Object.values(state.todos).filter(isOpen).length;

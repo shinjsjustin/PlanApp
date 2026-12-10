@@ -93,6 +93,37 @@ describe('frontierTodos and openTodoCount', () => {
         expect(result.map((r) => r.layerTitle)).toEqual(['Plan', 'Plan']);
     });
 
+    describe('with linked to-dos', () => {
+        const linkedState = {
+            layers: { 1: { id: 1, title: 'Plan' }, 2: { id: 2, title: 'Build' }, 3: { id: 3, title: 'Now' } },
+            sequences: {
+                10: { id: 10, layerId: 1 },
+                11: { id: 11, layerId: 2 },
+                12: { id: 12, layerId: 3, isFrontier: true },
+            },
+            todos: {
+                1: { id: 1, sequenceId: 12, position: 1, status: 'incomplete' },
+                2: { id: 2, sequenceId: 12, position: 0, status: 'incomplete', frontierPosition: 5 },
+                3: { id: 3, sequenceId: 10, position: 0, status: 'incomplete', frontierPosition: 2 },
+                4: { id: 4, sequenceId: 11, position: 0, status: 'incomplete', frontierPosition: 1 },
+                5: { id: 5, sequenceId: 11, position: 1, status: 'complete', frontierPosition: 0 },
+                6: { id: 6, sequenceId: 11, position: 2, status: 'incomplete' },
+            },
+        };
+
+        it('lists own open to-dos, then open linked ones by frontier position', () => {
+            const result = frontierTodos(linkedState, 12);
+
+            expect(result.map((r) => r.todo.id)).toEqual([2, 1, 4, 3]);
+        });
+
+        it('gives each linked row its home sequence layer title', () => {
+            const result = frontierTodos(linkedState, 12);
+
+            expect(result.map((r) => r.layerTitle)).toEqual(['Now', 'Now', 'Build', 'Plan']);
+        });
+    });
+
     it('gives an empty list for a null or missing sequence', () => {
         expect(frontierTodos(state, null)).toEqual([]);
         expect(frontierTodos(state, 99)).toEqual([]);
