@@ -348,7 +348,26 @@
 }
 
 .waiting-row--card {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
     padding: var(--space-md);
+}
+
+.waiting-card-content {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.waiting-card-actions {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    gap: var(--space-xs);
+}
+
+.waiting-card-actions .neon-button {
+    white-space: nowrap;
 }
 
 .waiting-row--gate-small {

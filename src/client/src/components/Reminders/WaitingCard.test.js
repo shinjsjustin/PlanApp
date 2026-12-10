@@ -80,14 +80,21 @@ describe('WaitingCard', () => {
     describe('owner', () => {
         const justin = { ...card, id: 'j1', owner: 'justin', tags: [{ id: 't1', name: 'home' }], dueDate: '2030-05-06', dueTime: '14:30' };
 
-        test('a justin card offers Done, Later and + Tag, and no Reply or weight tag', async () => {
+        test('a justin card offers + Tag, Done, Reply and Later in that order, and no weight tag', async () => {
             const props = setup({ card: justin });
-            expect(screen.getByRole('button', { name: 'Later' })).toBeInTheDocument();
-            expect(screen.getByRole('button', { name: '+ Tag' })).toBeInTheDocument();
-            expect(screen.queryByRole('button', { name: 'Reply' })).not.toBeInTheDocument();
+            const names = screen.getAllByRole('button').map((b) => b.textContent).filter((t) => ['+ Tag', 'Done', 'Reply', 'Later'].includes(t));
+            expect(names).toEqual(['+ Tag', 'Done', 'Reply', 'Later']);
             expect(screen.queryByText(WEIGHT_TAGS.week)).not.toBeInTheDocument();
             await userEvent.click(screen.getByRole('button', { name: 'Done' }));
             expect(props.onDone).toHaveBeenCalledWith('j1');
+        });
+
+        test('Reply on a justin card sends the reply through onReply', async () => {
+            const props = setup({ card: justin });
+            await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
+            await userEvent.type(screen.getByLabelText('Your reply'), 'ok');
+            await userEvent.click(screen.getByRole('button', { name: 'Add to tray' }));
+            expect(props.onReply).toHaveBeenCalledWith('j1', 'ok');
         });
 
         test('a justin card shows its due date and time', () => {
@@ -95,11 +102,20 @@ describe('WaitingCard', () => {
             expect(screen.getByText(/2030-05-06/)).toHaveTextContent('14:30');
         });
 
-        test('a bourne card keeps Done, Reply and Later and has no + Tag', () => {
+        test('a bourne card offers + Tag, Done, Reply and Later and shows its weight', () => {
             setup({ card: { ...card, owner: 'bourne' } });
-            ['Done', 'Reply', 'Later'].forEach((name) => expect(screen.getByRole('button', { name })).toBeInTheDocument());
-            expect(screen.queryByRole('button', { name: '+ Tag' })).not.toBeInTheDocument();
+            ['+ Tag', 'Done', 'Reply', 'Later'].forEach((name) => expect(screen.getByRole('button', { name })).toBeInTheDocument());
             expect(screen.getByText(WEIGHT_TAGS.week)).toBeInTheDocument();
+        });
+
+        test('+ Tag on a bourne card calls onTag and its tag remove calls onUntag', async () => {
+            const bourne = { ...card, id: 'b1', owner: 'bourne', tags: [{ id: 't1', name: 'home' }] };
+            const props = setup({ card: bourne });
+            await userEvent.click(screen.getByRole('button', { name: 'Remove tag home' }));
+            expect(props.onUntag).toHaveBeenCalledWith('b1', 't1');
+            await userEvent.click(screen.getByRole('button', { name: '+ Tag' }));
+            await userEvent.click(screen.getByRole('button', { name: 'home' }));
+            expect(props.onTag).toHaveBeenCalledWith('b1', 'home');
         });
 
         test('each card names its owner, bourne by default', () => {
