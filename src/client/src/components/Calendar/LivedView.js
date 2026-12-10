@@ -4,9 +4,9 @@ import useLivedMoments from '../../hooks/useLivedMoments';
 import useSwipe from '../../hooks/useSwipe';
 import { dayLabel, nextDateKey, previousDateKey } from '../../lib/dates';
 import { CATEGORIES, livedTodayKey, weekOf } from '../../lib/lived';
-import LivedDayTimeline from './LivedDayTimeline';
-import LivedMomentSheet from './LivedMomentSheet';
-import LivedWeekStrip from './LivedWeekStrip';
+import LivedDayTimeline from '../Lived/LivedDayTimeline';
+import LivedMomentSheet from '../Lived/LivedMomentSheet';
+import LivedWeekStrip from '../Lived/LivedWeekStrip';
 import '../Styling/Lived.css';
 
 const groupByDate = (moments) =>
