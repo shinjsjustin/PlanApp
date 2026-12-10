@@ -142,6 +142,12 @@ for (const [projectName, size, kind] of SIZES) {
                 : `/projects/${PROJECT_ID}?tab=todos`;
             await open(page, url);
             await expect(page.getByText(LINKED_TODO).first()).toBeVisible();
+            if (kind === 'phone') {
+                // The Frontier is the open sequence, listing the to-do linked in from Shed walls.
+                await expect(page.getByRole('heading', { name: 'Frontier', level: 2 })).toBeVisible();
+                await expect(page.getByRole('heading', { name: 'Shed walls', level: 2 })).toHaveCount(0);
+                await expect(page.getByText('Cut the studs')).toHaveCount(0);
+            }
             if (kind === 'desktop') {
                 // Its own sequence and the Frontier each list it.
                 await expect(page.getByText(LINKED_TODO)).toHaveCount(2);

@@ -34,11 +34,11 @@ const buildValue = ({ sequences, todos = [] } = {}) => ({
     removeEntity: jest.fn(),
 });
 
-const renderView = (options) => {
+const renderView = (options, props = {}) => {
     const value = buildValue(options);
     render(
         <ProjectProvider value={value}>
-            <PhoneProjectView />
+            <PhoneProjectView {...props} />
         </ProjectProvider>
     );
     return value;
@@ -102,6 +102,19 @@ describe('PhoneProjectView', () => {
         renderView();
         expect(screen.getByText('Electronics')).toBeInTheDocument();
         expect(screen.getByText('2 of 2')).toBeInTheDocument();
+    });
+
+    test('a requested sequence wins over the remembered one and is remembered', () => {
+        localStorage.setItem('planapp:lastSequence:1', '101');
+        renderView({}, { requestedSequenceId: 200 });
+        expect(screen.getByText('Frame')).toBeInTheDocument();
+        expect(localStorage.getItem('planapp:lastSequence:1')).toBe('200');
+    });
+
+    test('a requested sequence not in the project falls back to the remembered one', () => {
+        localStorage.setItem('planapp:lastSequence:1', '101');
+        renderView({}, { requestedSequenceId: 999 });
+        expect(screen.getByText('Electronics')).toBeInTheDocument();
     });
 
     test('swiping left steps to the next sequence and remembers it', () => {

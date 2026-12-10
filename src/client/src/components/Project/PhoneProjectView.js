@@ -25,13 +25,16 @@ const LayerArrow = ({ direction, glyph, neighbour, isLocked, onSelect }) => (
     </button>
 );
 
-const PhoneProjectView = () => {
+// requestedSequenceId comes from ?sequence= (e.g. a calendar link); it wins over
+// the remembered sequence when it is in this project.
+const PhoneProjectView = ({ requestedSequenceId = null }) => {
     const { state } = useProjectContext();
     const projectId = state.project.id;
     const grid = buildSequenceGrid(Object.values(state.layers), Object.values(state.sequences));
-    const [storedId, setStoredId] = useState(() =>
-        initialSequenceId(grid, readLastSequence(projectId))
-    );
+    const [storedId, setStoredId] = useState(() => {
+        const isRequestedInGrid = grid.some((r) => r.sequences.some((s) => s.id === requestedSequenceId));
+        return isRequestedInGrid ? requestedSequenceId : initialSequenceId(grid, readLastSequence(projectId));
+    });
     // The stored sequence may be gone after a graph reload; fall back to the first.
     const isStoredInGrid = grid.some((r) => r.sequences.some((s) => s.id === storedId));
     const currentId = isStoredInGrid ? storedId : initialSequenceId(grid, null);

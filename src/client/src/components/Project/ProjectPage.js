@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import Canvas from './Canvas';
@@ -50,6 +50,12 @@ const ProjectPage = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const tab = tabOf(searchParams);
+    // Read ?sequence= once: the spotlight strips it from the URL before the graph
+    // loads, and the phone view still needs it to open on that sequence.
+    const [requestedSequenceId] = useState(() => {
+        const id = Number(searchParams.get('sequence'));
+        return Number.isInteger(id) && id > 0 ? id : null;
+    });
     const graph = useProjectGraph(id);
     const { state, reload, dismissActionError } = graph;
 
@@ -131,7 +137,7 @@ const ProjectPage = () => {
             {isPhone && tab === 'todos' && isReady && (
                 <ProjectProvider value={graph}>
                     <PlaceOptionsProvider>
-                        <PhoneProjectView />
+                        <PhoneProjectView requestedSequenceId={requestedSequenceId} />
                     </PlaceOptionsProvider>
                 </ProjectProvider>
             )}
