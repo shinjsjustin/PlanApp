@@ -32,7 +32,7 @@ const UPDATABLE_COLUMNS = {
 };
 
 const SELECT_COLUMNS =
-    'id, project_id, layer_id, title, description, is_blocked, is_collapsed, owner, place_id, position, ' +
+    'id, project_id, layer_id, title, description, is_blocked, is_collapsed, is_frontier, owner, place_id, position, ' +
     'created_at, updated_at';
 
 const findById = async (conn, id) => {
@@ -188,6 +188,30 @@ const create = async (conn, { layerId, title, description, owner }) => {
     return findById(conn, result.insertId);
 };
 
+const FRONTIER_TITLE = 'Frontier';
+
+/** The project's built-in Frontier sequence, or null when it has none. */
+const findFrontier = async (conn, projectId) => {
+    const [rows] = await conn.execute(
+        `SELECT ${SELECT_COLUMNS} FROM sequences WHERE project_id = ? AND is_frontier = 1`,
+        [projectId]
+    );
+
+    return firstRow(rows);
+};
+
+/** Creates the project's Frontier at the end of the layer. */
+const createFrontier = async (conn, projectId, layerId) => {
+    const sequence = await create(conn, { layerId, title: FRONTIER_TITLE });
+    if (sequence.project_id !== projectId) {
+        throw new Error(`Layer ${layerId} is not in project ${projectId}`);
+    }
+
+    await conn.execute('UPDATE sequences SET is_frontier = 1 WHERE id = ?', [sequence.id]);
+
+    return findById(conn, sequence.id);
+};
+
 /** Applies a partial update. Returns the updated row, or null if it is gone. */
 const update = async (conn, id, patch) => {
     const normalised =
@@ -279,7 +303,9 @@ const remove = async (conn, id) => {
 module.exports = {
     SEQUENCE_OWNERS,
     create,
+    createFrontier,
     findById,
+    findFrontier,
     findByIds,
     listByLayer,
     listByOwner,

@@ -7,7 +7,7 @@ const asyncRoute = require('../lib/asyncRoute');
 const assertLayerInProject = require('../lib/assertLayerInProject');
 const assertOwnership = require('../middleware/assertOwnership');
 const sequencesRepo = require('../db/repositories/sequencesRepo');
-const { badRequest, notFound } = require('../lib/httpError');
+const { badRequest, conflict, notFound } = require('../lib/httpError');
 const {
     descriptionSchema,
     idSchema,
@@ -141,6 +141,9 @@ router.delete(
 
         const deleted = await withTransaction(async (conn) => {
             await assertOwnership(conn, 'sequence', id, req.user.id);
+
+            const existing = await sequencesRepo.findById(conn, id);
+            if (existing?.is_frontier) throw conflict('The Frontier sequence cannot be deleted');
 
             return sequencesRepo.remove(conn, id);
         });

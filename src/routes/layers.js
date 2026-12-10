@@ -7,7 +7,7 @@ const asyncRoute = require('../lib/asyncRoute');
 const assertOwnership = require('../middleware/assertOwnership');
 const layersRepo = require('../db/repositories/layersRepo');
 const sequencesRepo = require('../db/repositories/sequencesRepo');
-const { notFound } = require('../lib/httpError');
+const { conflict, notFound } = require('../lib/httpError');
 const { parseId, titleSchema, planSchemaTextSchema } = require('../lib/validation');
 const { toLayer, toSequence, toTodo } = require('../lib/serializers');
 const { parsePlanSchema } = require('../lib/planSchema');
@@ -71,6 +71,10 @@ router.delete(
 
         const deleted = await withTransaction(async (conn) => {
             await assertOwnership(conn, 'layer', id, req.user.id);
+
+            if (await layersRepo.holdsFrontier(conn, id)) {
+                throw conflict('A layer holding the Frontier sequence cannot be deleted');
+            }
 
             return layersRepo.remove(conn, id);
         });

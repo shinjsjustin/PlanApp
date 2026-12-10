@@ -126,7 +126,8 @@ router.post(
                 description: description ?? null,
             });
 
-            await layersRepo.create(conn, { projectId: created.id });
+            const layer = await layersRepo.create(conn, { projectId: created.id });
+            await sequencesRepo.createFrontier(conn, created.id, layer.id);
 
             return findProjectWithDatedSequences(conn, created.id, localToday(timeZoneOf(req)));
         });

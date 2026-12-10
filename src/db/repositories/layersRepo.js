@@ -115,6 +115,16 @@ const update = async (conn, id, patch) => {
     return findById(conn, id);
 };
 
+/** Whether the layer holds its project's built-in Frontier sequence. */
+const holdsFrontier = async (conn, id) => {
+    const [rows] = await conn.execute(
+        'SELECT 1 FROM sequences WHERE layer_id = ? AND is_frontier = 1 LIMIT 1',
+        [id]
+    );
+
+    return rows.length > 0;
+};
+
 /**
  * Deletes a layer and closes the gap it leaves. Its sequences go with it, and
  * their to-dos survive, unorganized (schema: `todos.sequence_id` SET NULL).
@@ -148,4 +158,4 @@ const remove = async (conn, id) => {
     return true;
 };
 
-module.exports = { create, findById, listByOwner, listByProject, listIds, update, remove };
+module.exports = { create, findById, holdsFrontier, listByOwner, listByProject, listIds, update, remove };
