@@ -163,6 +163,40 @@ const listBySequenceIdsWithVisitMinutes = async (conn, sequenceIds) => {
     return rows;
 };
 
+/**
+ * The to-dos a project card reads, in one statement: those in the given
+ * sequences, and those of the given projects linked into their Frontier. Each
+ * has its own place's visit length, else its sequence's.
+ */
+const listForCards = async (conn, sequenceIds, projectIds) => {
+    const conditions = [];
+    const params = [];
+    if (sequenceIds.length > 0) {
+        conditions.push('t.sequence_id IN (?)');
+        params.push(sequenceIds);
+    }
+    if (projectIds.length > 0) {
+        conditions.push('(t.project_id IN (?) AND t.frontier_position IS NOT NULL)');
+        params.push(projectIds);
+    }
+    if (conditions.length === 0) return [];
+
+    // `query` rather than `execute`: the placeholder count varies per call.
+    const [rows] = await conn.query(
+        `SELECT t.id, t.project_id, t.sequence_id, t.text, t.status, t.position, t.frontier_position,
+                COALESCE(tp.visit_minutes, sp.visit_minutes) AS visit_minutes
+         FROM todos t
+         LEFT JOIN sequences s ON s.id = t.sequence_id
+         LEFT JOIN places tp ON tp.id = t.place_id
+         LEFT JOIN places sp ON sp.id = s.place_id
+         WHERE ${conditions.join(' OR ')}
+         ORDER BY t.sequence_id, t.position, t.id`,
+        params
+    );
+
+    return rows;
+};
+
 /** A list's to-do ids in display order — the input to the position helpers. */
 const listIds = async (conn, projectId, sequenceId) => {
     const todos = await listInList(conn, projectId, sequenceId);
@@ -375,6 +409,7 @@ module.exports = {
     listBySequence,
     listBySequenceIds,
     listBySequenceIdsWithVisitMinutes,
+    listForCards,
     listIds,
     update,
     move,

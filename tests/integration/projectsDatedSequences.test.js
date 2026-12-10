@@ -179,6 +179,72 @@ describe('project datedSequences payloads', () => {
         three.response.body.data.forEach((project) => expect(project.datedSequences).toHaveLength(1));
     });
 
+    test('each card carries its Frontier with own and linked to-dos in project-page order', async () => {
+        const conn = getConn();
+        const ownerId = await createTestUser(conn);
+        const { project, layer } = await createProject(conn, ownerId);
+        const frontier = await sequencesRepo.createFrontier(conn, project.id, layer.id);
+        const other = await sequencesRepo.create(conn, { layerId: layer.id, title: 'Other' });
+        const done = await todosRepo.create(conn, { projectId: project.id, sequenceId: frontier.id, text: 'Done own' });
+        await todosRepo.update(conn, done.id, { status: 'complete' });
+        const open = await todosRepo.create(conn, { projectId: project.id, sequenceId: frontier.id, text: 'Open own' });
+        const second = await todosRepo.create(conn, { projectId: project.id, sequenceId: other.id, text: 'Second' });
+        const first = await todosRepo.create(conn, { projectId: project.id, sequenceId: other.id, text: 'First' });
+        await todosRepo.create(conn, { projectId: project.id, sequenceId: other.id, text: 'Unlinked' });
+        await todosRepo.link(conn, second.id, 0);
+        await todosRepo.link(conn, first.id, 0);
+
+        const response = await listProjects(ownerId);
+
+        expect(response.body.data[0].frontier).toEqual({
+            id: frontier.id,
+            todos: [
+                { id: open.id, text: 'Open own', status: 'incomplete', linked: false },
+                { id: first.id, text: 'First', status: 'incomplete', linked: true },
+                { id: second.id, text: 'Second', status: 'incomplete', linked: true },
+                { id: done.id, text: 'Done own', status: 'complete', linked: false },
+            ],
+        });
+        expect(response.body.data[0].datedSequences).toEqual([]);
+    });
+
+    test('a project with no Frontier row gets frontier null and its datedSequences unchanged', async () => {
+        const conn = getConn();
+        const ownerId = await createTestUser(conn);
+        const { layer } = await createProject(conn, ownerId);
+        const dated = await createDated(conn, layer, 0);
+
+        const response = await listProjects(ownerId);
+
+        expect(response.body.data[0].frontier).toBeNull();
+        expect(response.body.data[0].datedSequences.map((s) => s.id)).toEqual([dated.id]);
+    });
+
+    test('keeps three statements with linked to-dos across several projects', async () => {
+        const conn = getConn();
+        const ownerId = await createTestUser(conn);
+        const seed = async (title) => {
+            const { project, layer } = await createProject(conn, ownerId, title);
+            const frontier = await sequencesRepo.createFrontier(conn, project.id, layer.id);
+            const sequence = await createDated(conn, layer, 0);
+            const todo = await todosRepo.create(conn, { projectId: project.id, sequenceId: sequence.id, text: 'T' });
+            await todosRepo.link(conn, todo.id, 0);
+            return { frontier, todo };
+        };
+        await seed('One');
+        const { statements: one } = await countListStatements(conn, ownerId);
+        const seeded = [await seed('Two'), await seed('Three')];
+
+        const { response, statements } = await countListStatements(conn, ownerId);
+
+        expect(statements).toBe(LIST_STATEMENT_COUNT);
+        expect(one).toBe(LIST_STATEMENT_COUNT);
+        const byFrontier = new Map(response.body.data.map((p) => [p.frontier.id, p.frontier.todos]));
+        seeded.forEach(({ frontier, todo }) =>
+            expect(byFrontier.get(frontier.id).map((t) => t.id)).toEqual([todo.id])
+        );
+    });
+
     test('POST and PATCH answer in the card shape, with today\'s sequences for PATCH', async () => {
         const conn = getConn();
         const ownerId = await createTestUser(conn);
@@ -197,11 +263,14 @@ describe('project datedSequences payloads', () => {
             .send({ title: 'Renamed' });
 
         expect(created.status).toBe(201);
-        expect(created.body.data).toMatchObject({ title: 'New', todoCount: 0, datedSequences: [] });
+        expect(created.body.data).toMatchObject({
+            title: 'New', todoCount: 0, datedSequences: [], frontier: { todos: [] },
+        });
         expect(created.body.data).not.toHaveProperty('pinnedTodos');
         expect(patched.status).toBe(200);
         expect(patched.body.data.title).toBe('Renamed');
         expect(patched.body.data.datedSequences.map((s) => s.id)).toEqual([sequence.id]);
+        expect(patched.body.data.frontier).toEqual({ id: expect.any(Number), todos: [] });
         expect(patched.body.data).not.toHaveProperty('pinnedSequences');
     });
 });

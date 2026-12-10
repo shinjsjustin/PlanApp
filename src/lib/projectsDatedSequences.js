@@ -3,12 +3,13 @@
 const projectsRepo = require('../db/repositories/projectsRepo');
 const sequencesRepo = require('../db/repositories/sequencesRepo');
 const todosRepo = require('../db/repositories/todosRepo');
+const { frontierOf } = require('./homeFrontier');
 const { dateKeyOfTitle } = require('./sequenceDate');
 const { toDatedSequence, toProject } = require('./serializers');
 
 /**
- * Project cards carry their overall to-do progress and the sequences dated
- * today or later. The list answers in three statements whatever the number of
+ * Project cards carry their overall to-do progress, the sequences dated today
+ * or later, and the project's Frontier with the to-dos linked into it. The list answers in three statements whatever the number of
  * projects (cards, sequences, their to-dos), grouped in memory; a query per
  * project is the N+1 that `tests/integration/projectsDatedSequences.test.js`
  * guards against. Statements run one after another because a single mysql2
@@ -23,18 +24,23 @@ const upcoming = (sequenceRows, today) =>
 
 const attachDatedSequences = async (conn, projects, sequenceRows, today) => {
     const dated = upcoming(sequenceRows, today);
-    const todoRows = await todosRepo.listBySequenceIdsWithVisitMinutes(
+    const frontierRows = sequenceRows.filter((row) => row.is_frontier);
+    const todoRows = await todosRepo.listForCards(
         conn,
-        dated.map(({ row }) => row.id)
+        [...dated.map(({ row }) => row.id), ...frontierRows.map((row) => row.id)],
+        frontierRows.map((row) => row.project_id)
     );
     const todosBySequence = Map.groupBy(todoRows, (row) => row.sequence_id);
+    const todosByProject = Map.groupBy(todoRows, (row) => row.project_id);
     const datedByProject = Map.groupBy(dated, ({ row }) => row.project_id);
+    const frontierByProject = new Map(frontierRows.map((row) => [row.project_id, row]));
 
     return projects.map((project) => ({
         ...project,
         datedSequences: (datedByProject.get(project.id) ?? [])
             .toSorted((a, b) => a.date.localeCompare(b.date))
             .map(({ row, date }) => toDatedSequence(row, date, todosBySequence.get(row.id) ?? [])),
+        frontier: frontierOf(frontierByProject.get(project.id), todosByProject.get(project.id) ?? []),
     }));
 };
 
