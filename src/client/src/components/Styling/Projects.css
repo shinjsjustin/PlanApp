@@ -189,6 +189,7 @@
     letter-spacing: 0.04em;
 }
 
+.project-card-frontier ul,
 .project-card-today-sequence ul {
     display: flex;
     flex-direction: column;
@@ -196,6 +197,10 @@
     list-style: none;
     margin: 0 0 var(--space-xs);
     padding: 0;
+}
+
+.project-card-frontier {
+    margin-bottom: var(--space-xs);
 }
 
 .today-todo {

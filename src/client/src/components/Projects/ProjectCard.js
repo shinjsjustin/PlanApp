@@ -4,13 +4,14 @@ import { Link } from 'react-router-dom';
 import CardPalette from './CardPalette';
 import DeleteBubble from '../common/DeleteBubble';
 import { textToneFor } from '../../lib/cardPalette';
+import { homeCardModel } from '../../lib/homeCard';
 
 // One project in the home grid. The card owns its own rename and delete
 // interactions and shows their failures inline; `onRename` and `onDelete` do the
 // call and are expected to reject when it fails.
 //
-// The card is fully expanded: title, overall to-do progress, description and the
-// sequences dated `today` are always in normal flow: Justin's listed with their
+// The card is fully expanded: title, overall to-do progress, description, the
+// Frontier's to-dos and the sequences dated `today` are always in normal flow: Justin's listed with their
 // to-dos, Bourne's behind a summary button. Only Rename is hover-revealed, in `Styling/Projects.css`.
 
 const MODES = {
@@ -54,22 +55,43 @@ const TodaySequence = ({ sequence }) => {
     );
 };
 
-const TodayBlock = ({ sequences, today }) => {
+const FrontierBlock = ({ projectId, todos }) => {
+    const headingId = `frontier-${projectId}`;
+
+    return (
+        <div className="project-card-frontier">
+            <h4 className="project-card-today-heading" id={headingId}>
+                Frontier
+            </h4>
+            {todos.length === 0 ? (
+                <p className="project-card-today-empty">Nothing on the Frontier.</p>
+            ) : (
+                <ul aria-labelledby={headingId}>
+                    {todos.map((todo) => (
+                        <li key={todo.id} className={`today-todo today-todo--${todo.status}`}>
+                            {todo.text}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+};
+
+const TodayBlock = ({ project, today }) => {
     const [isBourneOpen, setIsBourneOpen] = useState(false);
 
-    const dated = sequences.filter((sequence) => sequence.date === today);
-    const justin = dated.filter((sequence) => sequence.owner === 'justin');
-    const bourne = dated.filter((sequence) => sequence.owner === 'bourne');
+    const { frontier, justin, bourne } = homeCardModel(project, today);
     const bourneTodos = bourne.flatMap((sequence) => sequence.todos);
     const bourneDone = bourneTodos.filter((todo) => todo.status === 'complete').length;
 
     return (
         <div className="project-card-today">
-            {justin.length === 0 ? (
-                <p className="project-card-today-empty">No sequence for today.</p>
-            ) : (
-                justin.map((sequence) => <TodaySequence key={sequence.id} sequence={sequence} />)
-            )}
+            <FrontierBlock projectId={project.id} todos={frontier} />
+
+            {justin.map((sequence) => (
+                <TodaySequence key={sequence.id} sequence={sequence} />
+            ))}
 
             {bourne.length > 0 && (
                 <>
@@ -214,7 +236,7 @@ const ProjectCard = ({ project, today, placement, measureRef, onRename, onDelete
                         <p className="project-card-description">{project.description}</p>
                     )}
 
-                    <TodayBlock sequences={project.datedSequences ?? []} today={today} />
+                    <TodayBlock project={project} today={today} />
                 </>
             )}
 
