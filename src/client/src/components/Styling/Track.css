@@ -57,13 +57,41 @@
 }
 
 /* Two lines of head room: NOW on top, week labels below, so they never overlap. */
-.track-timeline .chore-timeline-head {
-    height: calc(var(--space-xl) + var(--space-sm));
+.track-timeline {
+    --track-head-height: calc(var(--space-xl) + var(--space-sm));
 }
 
-/* The last label ends at its tick instead of starting there, so it never runs past the chart's right edge. */
-.track-timeline .chore-timeline-dates .chore-timeline-week:last-child {
-    transform: translateX(-100%);
+.track-timeline .chore-timeline-head {
+    height: var(--track-head-height);
+}
+
+/* Grid lines, NOW included, start under the head, so no line crosses a week label. */
+.track-timeline .chore-timeline-grid {
+    top: var(--track-head-height);
+}
+
+/*
+ * Phones: the chart fits the card instead of scrolling, so the scroll edge never
+ * cuts a label. Labels wrap to two short lines ("4" over "Jan") to fit narrow
+ * weeks, and the end gutter holds the last label in full inside the chart.
+ */
+@media (max-width: 699px) {
+    .track-timeline {
+        --chore-label-width: calc(var(--space-xl) * 3);
+        --chore-end-gutter: var(--space-lg);
+        --track-head-height: calc(var(--space-xl) * 2);
+    }
+
+    .track-timeline .chore-timeline-track,
+    .track-timeline .chore-timeline-lane {
+        min-width: 0;
+    }
+
+    .track-timeline .chore-timeline-week {
+        width: min-content;
+        white-space: normal;
+        line-height: 1.1;
+    }
 }
 
 .track-timeline--over {

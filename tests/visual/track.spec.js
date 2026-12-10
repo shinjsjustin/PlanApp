@@ -5,7 +5,7 @@ const path = require('path');
 const { test, expect } = require('@playwright/test');
 const { guardReadOnly, apiUrl } = require('./session');
 
-const RENDERS_DIR = path.join('.handoffs', 'renders', 'IDEA-0044', 'P4');
+const RENDERS_DIR = path.join('.handoffs', 'renders', 'IDEA-0044', 'P5');
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
