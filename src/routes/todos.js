@@ -9,6 +9,7 @@ const assertSequenceInProject = require('../lib/assertSequenceInProject');
 const projectOverviewRepo = require('../db/repositories/projectOverviewRepo');
 const sequencesRepo = require('../db/repositories/sequencesRepo');
 const todosRepo = require('../db/repositories/todosRepo');
+const trackRepo = require('../db/repositories/trackRepo');
 const { HttpError, badRequest, conflict, notFound } = require('../lib/httpError');
 const { actorOf } = require('../lib/projectOverview');
 const { toTodo } = require('../lib/serializers');
@@ -116,6 +117,7 @@ router.patch(
                     actor,
                     source: APP_SOURCE,
                 });
+                await trackRepo.closeMirrorsOfTodo(conn, id);
             }
 
             return updated;
