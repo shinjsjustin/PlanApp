@@ -71,7 +71,7 @@ const RemindersPage = () => {
     return (
         <main className={hasTray ? 'reminders-page reminders-page--tray' : 'reminders-page'}>
             <header className="places-header">
-                <h1>Reminders</h1>
+                <h1>Waiting</h1>
                 <label>
                     Search
                     <input className="place-input" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />

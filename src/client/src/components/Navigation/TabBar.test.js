@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
-import TabBar from './TabBar';
+import TabBar, { TAB_PATHS } from './TabBar';
 import useIsPhone from '../../hooks/useIsPhone';
 
 jest.mock('../../hooks/useIsPhone');
@@ -34,8 +34,13 @@ describe('TabBar', () => {
     it('shows six tabs in order on /chores', () => {
         renderAt('/chores');
         const names = screen.getAllByRole('link').map((l) => l.textContent);
-        expect(names).toEqual(['Home', 'Reminders', 'Chores', 'Calendar', 'Thoughts', 'Address Book']);
+        expect(names).toEqual(['Home', 'Waiting', 'Calendar', 'Thoughts', 'Chores', 'Address Book']);
         expect(screen.getByRole('link', { name: 'Chores' })).toHaveAttribute('href', '/chores');
+    });
+
+    it('keeps /waiting as a tab path and drops /reminders', () => {
+        expect(TAB_PATHS).toContain('/waiting');
+        expect(TAB_PATHS).not.toContain('/reminders');
     });
 
     it('renders nothing on /projects/7, the project has its own bar', () => {

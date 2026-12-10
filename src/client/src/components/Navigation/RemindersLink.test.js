@@ -8,11 +8,11 @@ jest.mock('../../hooks/useIsPhone');
 
 const renderLink = () => render(<MemoryRouter><RemindersLink /></MemoryRouter>);
 
-test('renders a neon-button link to /reminders on desktop', () => {
+test('renders a neon-button link to /waiting on desktop', () => {
     useIsPhone.mockReturnValue(false);
     renderLink();
-    const link = screen.getByRole('link', { name: 'Reminders' });
-    expect(link.getAttribute('href')).toBe('/reminders');
+    const link = screen.getByRole('link', { name: 'Waiting' });
+    expect(link.getAttribute('href')).toBe('/waiting');
     expect(link.className).toContain('neon-button');
 });
 

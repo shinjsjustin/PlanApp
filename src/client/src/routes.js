@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import Home from './components/Home';
 import Login from './components/Authentication/Login';
 import AccessDenied from './components/Authentication/AccessDenied';
@@ -26,6 +26,9 @@ import UnprotectedRoute from './config/UnprotectedRoute';
 //   2. Import it here
 //   3. Add an entry to this array, wrapping with ProtectedRoute or
 //      UnprotectedRoute as appropriate
+// Old /reminders links (push URLs, service worker) keep their query string.
+const RedirectToWaiting = () => <Navigate to={`/waiting${useLocation().search}`} replace />;
+
 const routes = [
     // Public pages
     { path: '/',              element: <Home /> },
@@ -41,7 +44,8 @@ const routes = [
     { path: '/projects',     element: <ProtectedRoute><ProjectsHome /></ProtectedRoute> },
     { path: '/projects/:id', element: <ProtectedRoute><ProjectPage /></ProtectedRoute> },
     { path: '/projects/:id/thoughts', element: <ProtectedRoute><ProjectThoughtsPage /></ProtectedRoute> },
-    { path: '/reminders',    element: <ProtectedRoute><RemindersPage /></ProtectedRoute> },
+    { path: '/waiting',      element: <ProtectedRoute><RemindersPage /></ProtectedRoute> },
+    { path: '/reminders',    element: <RedirectToWaiting /> },
     { path: '/chores',       element: <ProtectedRoute><ChoresPage /></ProtectedRoute> },
     { path: '/rhythm',       element: <ProtectedRoute><RhythmPage /></ProtectedRoute> },
     { path: '/calendar',     element: <ProtectedRoute><CalendarPage /></ProtectedRoute> },

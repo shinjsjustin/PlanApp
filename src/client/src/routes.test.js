@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Navigate, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import ProtectedRoute from './config/ProtectedRoute';
 import routes from './routes';
+import RemindersPage from './components/Reminders/RemindersPage';
 
 const routeFor = (path) => routes.find((route) => route.path === path);
 
@@ -37,6 +38,24 @@ describe('routes', () => {
     test('mounts the thoughts page at /thoughts behind ProtectedRoute', () => {
         expect(routeFor('/thoughts')).toBeDefined();
         expect(routeFor('/thoughts').element.type).toBe(ProtectedRoute);
+    });
+
+    test('/waiting renders the Waiting page behind ProtectedRoute', () => {
+        expect(routeFor('/waiting').element.type).toBe(ProtectedRoute);
+        expect(routeFor('/waiting').element.props.children.type).toBe(RemindersPage);
+    });
+
+    test('/reminders redirects to /waiting keeping the query string', () => {
+        const Search = () => <div>{useLocation().pathname + useLocation().search}</div>;
+        render(
+            <MemoryRouter initialEntries={['/reminders?card=7']}>
+                <Routes>
+                    <Route path="/reminders" element={routeFor('/reminders').element} />
+                    <Route path="/waiting" element={<Search />} />
+                </Routes>
+            </MemoryRouter>
+        );
+        expect(screen.getByText('/waiting?card=7')).toBeInTheDocument();
     });
 
     test('/dashboard redirects to /projects', () => {

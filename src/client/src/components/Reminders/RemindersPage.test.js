@@ -140,7 +140,7 @@ describe('RemindersPage', () => {
 
         test('has no lanes, Place, Sort, Snoozed or History controls', async () => {
             await renderLoaded();
-            expect(screen.getByRole('heading', { name: 'Reminders' })).toBeInTheDocument();
+            expect(screen.getByRole('heading', { name: 'Waiting' })).toBeInTheDocument();
             expect(screen.getByRole('heading', { name: 'WAITING ON YOU' })).toBeInTheDocument();
             ['Place', 'Sort'].forEach((label) => expect(screen.queryByLabelText(label)).not.toBeInTheDocument());
             ['Snoozed', 'History', 'Open', 'Today', 'Overdue'].forEach((name) => {

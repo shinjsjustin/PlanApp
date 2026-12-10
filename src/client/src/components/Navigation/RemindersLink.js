@@ -7,5 +7,5 @@ import useIsPhone from '../../hooks/useIsPhone';
 export default function RemindersLink() {
     const isPhone = useIsPhone();
     if (isPhone) return null;
-    return <Link className="neon-button" to="/reminders">Reminders</Link>;
+    return <Link className="neon-button" to="/waiting">Waiting</Link>;
 }
