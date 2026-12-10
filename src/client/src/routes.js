@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import Home from './components/Home';
 import Login from './components/Authentication/Login';
 import AccessDenied from './components/Authentication/AccessDenied';
@@ -6,7 +6,6 @@ import PostRegisterPage from './components/Authentication/PostRegisterPage';
 import ProjectsHome from './components/Projects/ProjectsHome';
 import ProjectPage from './components/Project/ProjectPage';
 import CalendarPage from './components/Calendar/CalendarPage';
-import ProjectThoughtsPage from './components/ProjectThoughts/ProjectThoughtsPage';
 import ThoughtsPage from './components/Thoughts/ThoughtsPage';
 import AddressBookPage from './components/AddressBook/AddressBookPage';
 import RemindersPage from './components/Reminders/RemindersPage';
@@ -28,6 +27,11 @@ import UnprotectedRoute from './config/UnprotectedRoute';
 // Old /reminders links (push URLs, service worker) keep their query string.
 const RedirectToWaiting = () => <Navigate to={`/waiting${useLocation().search}`} replace />;
 
+// The standalone project thoughts page became a tab of the project page.
+const RedirectToProjectThoughts = () => (
+    <Navigate to={`/projects/${useParams().id}?tab=thoughts`} replace />
+);
+
 const routes = [
     // Public pages
     { path: '/',              element: <Home /> },
@@ -42,7 +46,7 @@ const routes = [
     // requiredAccessLevel defaults to 1 (approved user)
     { path: '/projects',     element: <ProtectedRoute><ProjectsHome /></ProtectedRoute> },
     { path: '/projects/:id', element: <ProtectedRoute><ProjectPage /></ProtectedRoute> },
-    { path: '/projects/:id/thoughts', element: <ProtectedRoute><ProjectThoughtsPage /></ProtectedRoute> },
+    { path: '/projects/:id/thoughts', element: <RedirectToProjectThoughts /> },
     { path: '/waiting',      element: <ProtectedRoute><RemindersPage /></ProtectedRoute> },
     { path: '/reminders',    element: <RedirectToWaiting /> },
     { path: '/chores',       element: <ProtectedRoute><ChoresPage /></ProtectedRoute> },

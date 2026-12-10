@@ -1,7 +1,5 @@
 import React from 'react';
-import { Link, useParams } from 'react-router-dom';
 
-import useIsPhone from '../../hooks/useIsPhone';
 import useProjectThoughts from '../../hooks/useProjectThoughts';
 import '../Styling/ProjectThoughts.css';
 
@@ -14,23 +12,12 @@ const statusLabel = (saveState) => {
     return 'Not saved';
 };
 
-const ProjectThoughtsPage = () => {
-    const { id } = useParams();
-    const isPhone = useIsPhone();
-    const { status, text, projectTitle, saveState, error, setText, reload } = useProjectThoughts(id);
-
-    const className = isPhone
-        ? 'project-thoughts-page project-thoughts-page--phone'
-        : 'project-thoughts-page';
+// The project's thoughts editor, shown inline as a tab of the project page.
+const ProjectThoughtsTab = ({ projectId }) => {
+    const { status, text, saveState, error, setText, reload } = useProjectThoughts(projectId);
 
     return (
-        <main className={className}>
-            <header className="project-thoughts-header">
-                <Link className="neon-button" to={`/projects/${id}`}>← Back to project</Link>
-                <h1>Thoughts</h1>
-                <p className="project-thoughts-title">{projectTitle}</p>
-            </header>
-
+        <section className="project-thoughts-tab" aria-label="Thoughts">
             {status === 'loading' && <p>Loading thoughts…</p>}
 
             {status === 'error' && (
@@ -62,8 +49,8 @@ const ProjectThoughtsPage = () => {
                     </p>
                 </>
             )}
-        </main>
+        </section>
     );
 };
 
-export default ProjectThoughtsPage;
+export default ProjectThoughtsTab;

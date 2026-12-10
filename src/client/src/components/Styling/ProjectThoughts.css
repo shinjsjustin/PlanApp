@@ -1,33 +1,14 @@
-.project-thoughts-page {
+.project-thoughts-tab {
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
-    min-height: 100vh;
     max-width: 960px;
+    width: 100%;
     margin: 0 auto;
     padding: var(--space-md);
     color: var(--text-glow);
     font-family: var(--font-family);
     box-sizing: border-box;
-}
-
-.project-thoughts-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-sm);
-}
-
-.project-thoughts-header h1 {
-    margin: 0;
-    font-size: var(--font-xl);
-    text-shadow: var(--glow-text-shadow);
-}
-
-.project-thoughts-title {
-    flex-basis: 100%;
-    margin: 0;
-    color: var(--text-secondary);
 }
 
 .project-thoughts-error {
@@ -58,10 +39,10 @@
     color: var(--text-secondary);
 }
 
-.project-thoughts-page--phone {
+.project-page--phone .project-thoughts-tab {
     padding: var(--space-sm);
 }
 
-.project-thoughts-page--phone .project-thoughts-input {
+.project-page--phone .project-thoughts-input {
     min-height: 70vh;
 }

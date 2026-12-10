@@ -41,7 +41,7 @@ const OVERVIEW = {
 const serve = () =>
     api.get.mockImplementation((path) => {
         if (path.endsWith('/overview')) return Promise.resolve(OVERVIEW);
-        if (path.endsWith('/notes')) return Promise.resolve([]);
+        if (path.endsWith('/thoughts')) return Promise.resolve({ text: '', version: 1, projectTitle: 'Build a drone', updatedAt: null });
         return Promise.resolve(GRAPH);
     });
 
@@ -125,9 +125,9 @@ describe('ProjectPage on a phone', () => {
         expect(await screen.findByText('Read about lift')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: "To-do's" })).toHaveAttribute('aria-current', 'page');
 
-        fireEvent.click(screen.getByRole('button', { name: 'Notes' }));
-        expect(screen.getByTestId('where')).toHaveTextContent('/projects/7?tab=notes');
-        expect(screen.getByRole('region', { name: 'Notes' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Thoughts' }));
+        expect(screen.getByTestId('where')).toHaveTextContent('/projects/7?tab=thoughts');
+        expect(await screen.findByRole('textbox', { name: 'Project thoughts' })).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Back' }));
         expect(screen.getByTestId('where')).toHaveTextContent('/projects/7?tab=todos');

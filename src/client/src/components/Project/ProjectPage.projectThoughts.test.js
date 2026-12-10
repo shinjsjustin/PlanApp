@@ -25,9 +25,11 @@ const GRAPH = {
     todos: [],
 };
 
-const renderPage = () =>
+const THOUGHTS = { text: 'my ideas', version: 1, projectTitle: 'Build a drone', updatedAt: null };
+
+const renderPage = (entry) =>
     render(
-        <MemoryRouter initialEntries={['/projects/7?tab=todos']}>
+        <MemoryRouter initialEntries={[entry]}>
             <Routes>
                 <Route path="/projects/:id" element={<ProjectPage />} />
             </Routes>
@@ -37,23 +39,25 @@ const renderPage = () =>
 beforeEach(() => {
     jest.clearAllMocks();
     window.localStorage.clear();
-    api.get.mockResolvedValue(GRAPH);
+    api.get.mockImplementation((path) =>
+        Promise.resolve(path.endsWith('/thoughts') ? THOUGHTS : GRAPH)
+    );
 });
 
-test('desktop header links to project thoughts and the global Thoughts page', async () => {
+test.each([
+    ['desktop', false, '/projects/7?tab=thoughts'],
+    ['phone', true, '/projects/7?tab=thoughts'],
+    ['an old notes link', false, '/projects/7?tab=notes'],
+])('the Thoughts tab shows the thoughts editor on %s', async (_label, isPhone, entry) => {
+    useIsPhone.mockReturnValue(isPhone);
+    renderPage(entry);
+    expect(await screen.findByRole('textbox', { name: 'Project thoughts' })).toHaveValue('my ideas');
+    expect(api.get).toHaveBeenCalledWith('/projects/7/thoughts');
+});
+
+test('the header no longer links to a separate project thoughts page', async () => {
     useIsPhone.mockReturnValue(false);
-    renderPage();
+    renderPage('/projects/7?tab=todos');
     await screen.findByRole('heading', { name: 'Build a drone' });
-    expect(screen.getByRole('link', { name: 'Project thoughts' }).getAttribute('href')).toBe('/projects/7/thoughts');
-    expect(screen.getByRole('link', { name: 'Thoughts' }).getAttribute('href')).toBe('/thoughts');
-});
-
-test('phone header links to project thoughts but not the global Thoughts page', async () => {
-    useIsPhone.mockReturnValue(true);
-    renderPage();
-    const heading = await screen.findByRole('heading', { name: 'Build a drone' });
-    const link = screen.getByRole('link', { name: 'Project thoughts' });
-    expect(link.getAttribute('href')).toBe('/projects/7/thoughts');
-    expect(heading.nextElementSibling).toBe(link);
-    expect(screen.queryByRole('link', { name: 'Thoughts' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Project thoughts' })).not.toBeInTheDocument();
 });

@@ -12,7 +12,7 @@ import {
 
 describe('PROJECT_TABS', () => {
     it('lists the three tabs in order', () => {
-        expect(PROJECT_TABS).toEqual(['overview', 'todos', 'notes']);
+        expect(PROJECT_TABS).toEqual(['overview', 'todos', 'thoughts']);
     });
 });
 
@@ -20,11 +20,12 @@ describe('tabOf', () => {
     it.each([
         ['', 'overview'],
         ['tab=todos', 'todos'],
-        ['tab=notes', 'notes'],
+        ['tab=notes', 'thoughts'],
+        ['tab=thoughts', 'thoughts'],
         ['tab=overview', 'overview'],
         ['tab=junk', 'overview'],
         ['sequence=4', 'todos'],
-        ['sequence=4&tab=notes', 'todos'],
+        ['sequence=4&tab=thoughts', 'todos'],
     ])('reads "%s" as %s', (query, expected) => {
         expect(tabOf(new URLSearchParams(query))).toBe(expected);
     });

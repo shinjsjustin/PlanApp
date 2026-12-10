@@ -51,7 +51,7 @@ test.describe('signed in', () => {
 
     const perProject = [
         ['project pages', (id) => `/projects/${id}`, 'project'],
-        ['project thoughts', (id) => `/projects/${id}/thoughts`, 'project-thoughts'],
+        ['project thoughts tab', (id) => `/projects/${id}?tab=thoughts`, 'project-thoughts'],
     ];
 
     for (const [name, urlFor, prefix] of perProject) {

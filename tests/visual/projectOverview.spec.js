@@ -34,7 +34,7 @@ const seededProjectId = async (request) => {
 };
 
 test.describe('project overview', () => {
-    test('overview and notes states', async ({ page, request }, testInfo) => {
+    test('overview and thoughts states', async ({ page, request }, testInfo) => {
         const isPhone = testInfo.project.name === 'iphone';
         const label = isPhone ? 'phone' : 'desktop';
         await page.setViewportSize(VIEWPORTS[label]);
@@ -55,11 +55,8 @@ test.describe('project overview', () => {
             await page.getByRole('button', { name: 'Cancel' }).click();
         }
 
-        await page.getByRole('navigation', { name: 'Project tabs' }).getByRole('button', { name: 'Notes' }).click();
-        await page.getByRole('region', { name: 'Notes' }).waitFor();
-        await page.getByRole('button', { name: /Test stand ideas/ }).click();
-        await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Delete' })).toBeVisible();
-        await shot(page, `project-${label}-notes`);
+        await page.getByRole('navigation', { name: 'Project tabs' }).getByRole('button', { name: 'Thoughts' }).click();
+        await expect(page.getByRole('textbox', { name: 'Project thoughts' })).toBeVisible();
+        await shot(page, `project-${label}-thoughts`);
     });
 });

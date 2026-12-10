@@ -6,12 +6,11 @@ import DragDropArea from './DragDropArea';
 import InlineDescription from './InlineDescription';
 import ThoughtsLink from '../Navigation/ThoughtsLink';
 import PlacesLink from '../Navigation/PlacesLink';
-import ProjectThoughtsLink from '../Navigation/ProjectThoughtsLink';
 import CombinationsLink from '../Navigation/CombinationsLink';
 import PhoneProjectView from './PhoneProjectView';
 import ProjectTabBar from './ProjectTabBar';
 import OverviewTab from '../ProjectOverview/OverviewTab';
-import NotesTab from '../ProjectOverview/NotesTab';
+import ProjectThoughtsTab from '../ProjectThoughts/ProjectThoughtsTab';
 import UnorganizedPanel from './UnorganizedPanel';
 import { PlaceOptionsProvider } from '../../hooks/usePlaceOptions';
 import useIsPhone from '../../hooks/useIsPhone';
@@ -38,7 +37,7 @@ import '../Styling/Todos.css';
 // empty project (spec section 5).
 
 // On phone the To-do's view is pinned to one screen and scrolls inside itself.
-// Overview and Notes are long pages, so they scroll with the document instead.
+// Overview and Thoughts are long pages, so they scroll with the document instead.
 export const projectPageClass = (isPhone, tab) => {
     if (!isPhone) return 'project-page';
     if (tab === 'todos') return 'project-page project-page--phone';
@@ -82,17 +81,11 @@ const ProjectPage = () => {
                         <Link className="neon-button" to="/projects">← All projects</Link>
                         <ThoughtsLink />
                         <PlacesLink />
-                        <ProjectThoughtsLink projectId={id} />
                         {hasDecks && <CombinationsLink projectId={id} />}
                     </nav>
                 )}
                 {state.project && <h1>{state.project.title}</h1>}
-                {isPhone && (
-                    <>
-                        <ProjectThoughtsLink projectId={id} />
-                        {hasDecks && <CombinationsLink projectId={id} />}
-                    </>
-                )}
+                {isPhone && hasDecks && <CombinationsLink projectId={id} />}
                 {!isPhone && state.status === PROJECT_STATUS.ready && (
                     <ProjectProvider value={graph}>
                         <InlineDescription key={id} value={state.project.description} />
@@ -133,11 +126,7 @@ const ProjectPage = () => {
                 </ProjectProvider>
             )}
 
-            {tab === 'notes' && isReady && (
-                <ProjectProvider value={graph}>
-                    <NotesTab />
-                </ProjectProvider>
-            )}
+            {tab === 'thoughts' && isReady && <ProjectThoughtsTab projectId={id} />}
 
             {isPhone && tab === 'todos' && isReady && (
                 <ProjectProvider value={graph}>

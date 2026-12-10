@@ -31,7 +31,7 @@ const ICONS = {
             <path d="M12 17h8" />
         </svg>
     ),
-    notes: (
+    thoughts: (
         <svg {...ICON_PROPS}>
             <path d="M6 3h9l4 4v14H6z" />
             <path d="M9 12h7" />
@@ -43,7 +43,7 @@ const ICONS = {
 const TABS = [
     { id: 'overview', label: 'Overview' },
     { id: 'todos', label: "To-do's" },
-    { id: 'notes', label: 'Notes' },
+    { id: 'thoughts', label: 'Thoughts' },
 ];
 
 // Three equal parts along the bottom; the active one gets a cyan bar on its top edge.

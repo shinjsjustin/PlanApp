@@ -2,17 +2,18 @@
 // passed in so callers and tests control the clock.
 import { TODO_STATUS, sortByPosition } from './graph';
 
-export const PROJECT_TABS = ['overview', 'todos', 'notes'];
+export const PROJECT_TABS = ['overview', 'todos', 'thoughts'];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ACTORS = { justin: 'You', bourne: 'Bourne' };
 const PREVIEW_LINES = 2;
 
-/** A set `?sequence=` always means the to-dos tab; junk falls back to overview. */
+/** A set `?sequence=` always means the to-dos tab; junk falls back to overview.
+ *  Old `?tab=notes` links open Thoughts, which replaced Notes. */
 export const tabOf = (searchParams) => {
     if (searchParams.get('sequence')) return 'todos';
 
-    const tab = searchParams.get('tab');
+    const tab = searchParams.get('tab') === 'notes' ? 'thoughts' : searchParams.get('tab');
 
     return PROJECT_TABS.includes(tab) ? tab : 'overview';
 };

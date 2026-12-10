@@ -52,12 +52,12 @@ test('desktop Project nav links to the project combinations when the project has
     expect(within(nav).getByRole('link', { name: 'Combinations' }).getAttribute('href')).toBe('/combinations?project=7');
 });
 
-test('phone links to the project combinations right after Project thoughts when the project has decks', async () => {
+test('phone links to the project combinations right after the title when the project has decks', async () => {
     await load({ hasDecks: true }, true);
-    const thoughts = screen.getByRole('link', { name: 'Project thoughts' });
+    const heading = screen.getByRole('heading', { name: 'Build a drone' });
     const link = screen.getByRole('link', { name: 'Combinations' });
     expect(link.getAttribute('href')).toBe('/combinations?project=7');
-    expect(thoughts.nextElementSibling).toBe(link);
+    expect(heading.nextElementSibling).toBe(link);
 });
 
 test.each([
