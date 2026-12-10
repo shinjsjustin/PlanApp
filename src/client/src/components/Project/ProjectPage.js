@@ -65,6 +65,7 @@ const ProjectPage = () => {
     // React Router writes idx > 0 once an in-app page exists to return to.
     const goBack = () =>
         window.history.state?.idx > 0 ? navigate(-1) : navigate('/projects');
+    const hasDecks = state.project?.hasDecks === true;
     const isReady = state.status === PROJECT_STATUS.ready;
 
     return (
@@ -82,14 +83,14 @@ const ProjectPage = () => {
                         <ThoughtsLink />
                         <PlacesLink />
                         <ProjectThoughtsLink projectId={id} />
-                        <CombinationsLink projectId={id} />
+                        {hasDecks && <CombinationsLink projectId={id} />}
                     </nav>
                 )}
                 {state.project && <h1>{state.project.title}</h1>}
                 {isPhone && (
                     <>
                         <ProjectThoughtsLink projectId={id} />
-                        <CombinationsLink projectId={id} />
+                        {hasDecks && <CombinationsLink projectId={id} />}
                     </>
                 )}
                 {!isPhone && state.status === PROJECT_STATUS.ready && (
