@@ -7,8 +7,9 @@ const asyncRoute = require('../lib/asyncRoute');
 const assertOwnership = require('../middleware/assertOwnership');
 const assertSequenceInProject = require('../lib/assertSequenceInProject');
 const projectOverviewRepo = require('../db/repositories/projectOverviewRepo');
+const sequencesRepo = require('../db/repositories/sequencesRepo');
 const todosRepo = require('../db/repositories/todosRepo');
-const { badRequest, notFound } = require('../lib/httpError');
+const { HttpError, badRequest, conflict, notFound } = require('../lib/httpError');
 const { actorOf } = require('../lib/projectOverview');
 const { toTodo } = require('../lib/serializers');
 const {
@@ -56,6 +57,13 @@ const updateTodoSchema = requireSomeField(
  */
 const moveTodoSchema = z.object({
     sequenceId: idSchema.nullable(),
+    position: z
+        .number({ error: 'position must be an integer of 0 or more' })
+        .int('position must be an integer of 0 or more')
+        .min(0, 'position must be an integer of 0 or more'),
+});
+
+const linkTodoSchema = z.object({
     position: z
         .number({ error: 'position must be an integer of 0 or more' })
         .int('position must be an integer of 0 or more')
@@ -137,6 +145,71 @@ router.put(
             }
 
             return moveOrReject(conn, id, { sequenceId, position });
+        });
+
+        if (!todo) throw notFound('To-do');
+
+        res.sendData(toTodo(todo));
+    })
+);
+
+/**
+ * The Frontier routes answer 404 for a to-do that is not yours, the same as for
+ * one that does not exist, so a link attempt does not reveal other owners' ids.
+ */
+const assertTodoOwned = async (conn, id, userId) => {
+    try {
+        return await assertOwnership(conn, 'todo', id, userId);
+    } catch (err) {
+        if (err instanceof HttpError && err.status === 403) throw notFound('To-do');
+
+        throw err;
+    }
+};
+
+// PUT /api/todos/:id/frontier — link this to-do into the project's Frontier at a
+// position among the linked ones. It stays in its own list; nothing is moved.
+router.put(
+    '/:id/frontier',
+    asyncRoute(async (req, res) => {
+        const id = parseId(req.params.id);
+        const { position } = linkTodoSchema.parse(req.body ?? {});
+
+        const todo = await withTransaction(async (conn) => {
+            const project = await assertTodoOwned(conn, id, req.user.id);
+            const frontier = await sequencesRepo.findFrontier(conn, project.id);
+            if (!frontier) throw conflict('This project has no Frontier sequence');
+
+            const existing = await todosRepo.findById(conn, id);
+            if (existing?.sequence_id === frontier.id) {
+                throw badRequest('A to-do filed in the Frontier is already there');
+            }
+
+            try {
+                return await todosRepo.link(conn, id, position);
+            } catch (err) {
+                if (err instanceof RangeError) throw badRequest(`position: ${err.message}`);
+
+                throw err;
+            }
+        });
+
+        if (!todo) throw notFound('To-do');
+
+        res.sendData(toTodo(todo));
+    })
+);
+
+// DELETE /api/todos/:id/frontier — unlink it; the other links close the gap.
+router.delete(
+    '/:id/frontier',
+    asyncRoute(async (req, res) => {
+        const id = parseId(req.params.id);
+
+        const todo = await withTransaction(async (conn) => {
+            await assertTodoOwned(conn, id, req.user.id);
+
+            return todosRepo.unlink(conn, id);
         });
 
         if (!todo) throw notFound('To-do');

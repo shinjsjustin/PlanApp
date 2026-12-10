@@ -1,7 +1,7 @@
 'use strict';
 
 const { firstRow, buildAssignments, applyPositions } = require('./sql');
-const { insertAt, removeItem, moveItem } = require('./positions');
+const { insertAt, removeItem, moveItem, toPositions } = require('./positions');
 
 /**
  * Data access for `todos`.
@@ -29,7 +29,7 @@ const UPDATABLE_COLUMNS = {
 };
 
 const SELECT_COLUMNS =
-    'id, project_id, sequence_id, text, note, status, completed_at, place_id, position, created_at, updated_at';
+    'id, project_id, sequence_id, text, note, status, completed_at, place_id, position, frontier_position, created_at, updated_at';
 
 const findById = async (conn, id) => {
     const [rows] = await conn.execute(
@@ -220,6 +220,64 @@ const update = async (conn, id, patch) => {
 };
 
 /**
+ * The Frontier shows to-dos from anywhere in a project by link, not by move: one
+ * row, `frontier_position`, dense 0..n-1 across the project's linked to-dos and
+ * NULL for the rest. These mirror the `position` helpers for that second column.
+ */
+const listLinkedIds = async (conn, projectId) => {
+    const [rows] = await conn.execute(
+        `SELECT id FROM todos
+         WHERE project_id = ? AND frontier_position IS NOT NULL
+         ORDER BY frontier_position, id`,
+        [projectId]
+    );
+
+    return rows.map((row) => row.id);
+};
+
+const applyFrontierPositions = async (conn, orderedIds) => {
+    for (const { id, position } of toPositions(orderedIds)) {
+        await conn.execute('UPDATE todos SET frontier_position = ? WHERE id = ?', [position, id]);
+    }
+};
+
+const isFrontierSequence = async (conn, sequenceId) => {
+    if (sequenceId === null) return false;
+
+    const [rows] = await conn.execute('SELECT is_frontier FROM sequences WHERE id = ?', [sequenceId]);
+
+    return Boolean(firstRow(rows)?.is_frontier);
+};
+
+/** Links a to-do at `position` among the project's linked to-dos; a linked one is repositioned. */
+const link = async (conn, id, position) => {
+    const todo = await findById(conn, id);
+    if (!todo) return null;
+
+    const linked = await listLinkedIds(conn, todo.project_id);
+    const ordering = linked.includes(id)
+        ? moveItem(linked, id, position)
+        : insertAt(linked, id, position);
+
+    await applyFrontierPositions(conn, ordering);
+
+    return findById(conn, id);
+};
+
+/** Unlinks a to-do and closes the gap. A to-do that is not linked is returned as it is. */
+const unlink = async (conn, id) => {
+    const todo = await findById(conn, id);
+    if (!todo || todo.frontier_position === null) return todo;
+
+    const linked = await listLinkedIds(conn, todo.project_id);
+
+    await conn.execute('UPDATE todos SET frontier_position = NULL WHERE id = ?', [id]);
+    await applyFrontierPositions(conn, removeItem(linked, id));
+
+    return findById(conn, id);
+};
+
+/**
  * Confirms the move target is a list this to-do may join: the unorganized panel,
  * or a sequence in the same project. A sequence from another project is a caller
  * error, never a silent no-op.
@@ -267,6 +325,10 @@ const move = async (conn, id, { sequenceId, position }) => {
     await applyPositions(conn, TABLE, removeItem(sourceOrdering, id));
     await applyPositions(conn, TABLE, newTargetOrdering);
 
+    if (todo.frontier_position !== null && (await isFrontierSequence(conn, targetSequenceId))) {
+        await unlink(conn, id);
+    }
+
     return findById(conn, id);
 };
 
@@ -277,8 +339,11 @@ const remove = async (conn, id) => {
 
     const ordering = await listIds(conn, existing.project_id, existing.sequence_id);
 
+    const linked = existing.frontier_position === null ? null : await listLinkedIds(conn, existing.project_id);
+
     await conn.execute('DELETE FROM todos WHERE id = ?', [id]);
     await applyPositions(conn, TABLE, removeItem(ordering, id));
+    if (linked) await applyFrontierPositions(conn, removeItem(linked, id));
 
     return true;
 };
@@ -313,6 +378,8 @@ module.exports = {
     listIds,
     update,
     move,
+    link,
+    unlink,
     remove,
     removeUnorganized,
 };
