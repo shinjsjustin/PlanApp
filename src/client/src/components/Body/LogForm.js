@@ -1,19 +1,21 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
-import { draftFor, toPayload, validate } from '../../lib/bodyLog';
-
-const AMOUNT_LABELS = { reps: 'Reps', feet: 'Feet', steps: 'Steps', seconds: 'Seconds' };
+import { AMOUNT_LABELS, draftFor, toPayload, validate } from '../../lib/bodyLog';
 
 // Controlled form for one entry. `onSubmit(payload)` is called only with a valid
 // draft, and not again until it settles.
-export default function LogForm({ card, onSubmit, onCancel, onDirtyChange }) {
-    const [startDraft] = useState(() => draftFor(card));
-    const [draft, setDraft] = useState(startDraft);
+// A quick log passes only `card`; history passes `startDraft` and `measure` instead.
+export default function LogForm({
+    card, startDraft, measure = card?.measure, today, onSubmit, onCancel, onDirtyChange,
+}) {
+    const [initialDraft] = useState(() => startDraft ?? draftFor(card));
+    const [draft, setDraft] = useState(initialDraft);
+    const idPrefix = useId();
     const [errors, setErrors] = useState({});
     const [isSaving, setIsSaving] = useState(false);
     // State alone is too late to stop a second submit in the same tick.
     const savingRef = useRef(false);
-    const isDirty = JSON.stringify(draft) !== JSON.stringify(startDraft);
+    const isDirty = JSON.stringify(draft) !== JSON.stringify(initialDraft);
 
     useEffect(() => {
         onDirtyChange(isDirty);
@@ -22,7 +24,7 @@ export default function LogForm({ card, onSubmit, onCancel, onDirtyChange }) {
     const submit = async (event) => {
         event.preventDefault();
         if (savingRef.current) return;
-        const found = validate(draft);
+        const found = validate(draft, { measure, today });
         setErrors(found);
         if (Object.keys(found).length > 0) return;
         savingRef.current = true;
@@ -32,28 +34,32 @@ export default function LogForm({ card, onSubmit, onCancel, onDirtyChange }) {
         setIsSaving(false);
     };
 
-    const field = (name, label, inputMode) => (
-        <label className="place-field">
-            {label}
-            <input
-                className="place-input"
-                type="text"
-                inputMode={inputMode}
-                value={draft[name]}
-                onChange={(event) => setDraft((current) => ({ ...current, [name]: event.target.value }))}
-            />
-        </label>
-    );
+    const field = (name, label, inputProps) => {
+        const errorId = `${idPrefix}-${name}-error`;
+        return (
+            <div>
+                <label className="place-field">
+                    {label}
+                    <input
+                        className="place-input"
+                        {...inputProps}
+                        value={draft[name]}
+                        aria-invalid={Boolean(errors[name])}
+                        aria-describedby={errors[name] ? errorId : undefined}
+                        onChange={(event) => setDraft((current) => ({ ...current, [name]: event.target.value }))}
+                    />
+                </label>
+                {errors[name] && <p id={errorId} className="places-error" role="alert">{errors[name]}</p>}
+            </div>
+        );
+    };
 
     return (
         <form className="place-form body-log-form" onSubmit={submit} noValidate>
-            {field('sets', 'Sets', 'numeric')}
-            {field('amount', AMOUNT_LABELS[card.measure], 'numeric')}
-            {field('pounds', 'Pounds', 'decimal')}
-
-            {Object.entries(errors).map(([name, message]) => (
-                <p key={name} className="places-error" role="alert">{message}</p>
-            ))}
+            {field('sets', 'Sets', { type: 'text', inputMode: 'numeric' })}
+            {field('amount', AMOUNT_LABELS[measure], { type: 'text', inputMode: 'numeric' })}
+            {field('pounds', 'Pounds', { type: 'text', inputMode: 'decimal' })}
+            {'on' in draft && field('on', 'Date', { type: 'date', max: today })}
 
             <div className="place-actions">
                 <button type="submit" className="neon-button" disabled={isSaving}>Save</button>

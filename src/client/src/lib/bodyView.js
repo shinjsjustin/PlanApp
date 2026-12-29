@@ -29,9 +29,10 @@ export const daysLabel = (daysSince) => {
     return `${daysSince} days ago`;
 };
 
-export const lastLabel = (card) => {
-    if (!card.last) return null;
-    const { sets, amount, pounds } = card.last;
-    const work = `${sets} x ${amount} ${card.measure}`;
+export const entryLabel = ({ sets, amount, measure, pounds }) => {
+    const work = `${sets} x ${amount} ${measure}`;
     return pounds === null ? work : `${work}, ${pounds} lb`;
 };
+
+// A card's last entry is always in the card's current measure.
+export const lastLabel = (card) => (card.last ? entryLabel({ ...card.last, measure: card.measure }) : null);

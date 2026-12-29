@@ -1,4 +1,4 @@
-import { cardsFor, daysLabel, lastLabel, selectedRoles, toggleSelection } from './bodyView';
+import { cardsFor, daysLabel, entryLabel, lastLabel, selectedRoles, toggleSelection } from './bodyView';
 
 const card = (id, extra) => ({
     id, name: `Card ${id}`, measure: 'reps', main: [], secondary: [], archivedAt: null, last: null, ...extra,
@@ -89,5 +89,17 @@ describe('lastLabel', () => {
 
     test('is null for a card with no last entry', () => {
         expect(lastLabel(card(1))).toBeNull();
+    });
+});
+
+describe('entryLabel', () => {
+    const entry = { sets: 3, amount: 40, measure: 'feet', pounds: 25, doneOn: '2026-10-29' };
+
+    test('uses the measure stored on the entry', () => {
+        expect(entryLabel(entry)).toBe('3 x 40 feet, 25 lb');
+    });
+
+    test('leaves pounds out when there are none', () => {
+        expect(entryLabel({ ...entry, measure: 'steps', pounds: null })).toBe('3 x 40 steps');
     });
 });
