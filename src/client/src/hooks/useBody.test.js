@@ -120,13 +120,45 @@ describe('useBody', () => {
         expect(result.current.status).toBe('ready');
     });
 
-    it('answers false to a log that finishes once unmounted', async () => {
+    it.each([
+        ['log', (r) => r.log(1, { sets: 3, amount: 10, pounds: null })],
+        ['seed', (r) => r.seed()],
+    ])('a saved %s whose reload fails resolves true and says it was saved', async (_name, call) => {
+        const { result } = await mountReady();
+        api.post.mockResolvedValue({});
+        api.get.mockRejectedValue(new Error('down'));
+        let outcome;
+        await act(async () => {
+            outcome = await call(result.current);
+        });
+        expect(outcome).toBe(true);
+        expect(dataOf(result.current)).toEqual(BEFORE);
+        expect(result.current.error).toBe('Saved, but the page could not refresh. Reload to see it.');
+    });
+
+    it('a saved log resolves true when a newer request overtakes its reload', async () => {
+        const { result } = await mountReady();
+        api.post.mockResolvedValue({});
+        let resolveOld;
+        api.get.mockReturnValueOnce(new Promise((r) => { resolveOld = r; }));
+        api.get.mockResolvedValueOnce(AFTER);
+        let pending;
+        await act(async () => {
+            pending = result.current.log(1, { sets: 3, amount: 10, pounds: null });
+        });
+        await act(() => result.current.reload());
+        await act(async () => resolveOld(BEFORE));
+        await expect(pending).resolves.toBe(true);
+        expect(dataOf(result.current)).toEqual(AFTER);
+    });
+
+    it('answers true to a log that saves once unmounted', async () => {
         const { result, unmount } = await mountReady();
         let resolve;
         api.post.mockReturnValue(new Promise((r) => { resolve = r; }));
         const pending = result.current.log(1, { sets: 1, amount: 1, pounds: null });
         unmount();
         resolve({});
-        await expect(pending).resolves.toBe(false);
+        await expect(pending).resolves.toBe(true);
     });
 });

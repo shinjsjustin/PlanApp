@@ -102,6 +102,11 @@
     min-height: 0;
     overflow-y: auto;
     overflow-wrap: anywhere;
+    /* A glow at the bottom edge while more text waits below; the first layer
+       scrolls with the text and covers the glow once the end is reached. */
+    background:
+        linear-gradient(var(--bg-page), var(--bg-page)) bottom / 100% var(--space-sm) no-repeat local,
+        linear-gradient(transparent, var(--neon-blue)) bottom / 100% var(--space-sm) no-repeat scroll;
 }
 
 .body-details h2 {
@@ -112,6 +117,15 @@
 .body-details p,
 .body-details ul {
     margin: var(--space-xs) 0;
+}
+
+/* Cards run on in lines, so a muscle's whole list fits the short phone panel. */
+.body-details .body-worked-by {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-md);
+    padding: 0;
+    list-style: none;
 }
 
 .body-cards {

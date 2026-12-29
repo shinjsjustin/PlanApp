@@ -8,7 +8,7 @@ const MuscleDetails = ({ muscle, cards }) => (
     <>
         <h2>{muscle.name}</h2>
         <p>{daysLabel(muscle.daysSince)}</p>
-        <ul>
+        <ul className="body-worked-by">
             {cardsFor(muscle.area, cards).map(({ card, role }) => (
                 <li key={card.id}>{`${card.name} (${ROLE_NAMES[role]})`}</li>
             ))}

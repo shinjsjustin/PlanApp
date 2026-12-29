@@ -4,10 +4,12 @@ import { api } from '../lib/api';
 
 // Owns the body overview (areas and cards) and talks to /body. After every action
 // the overview is reloaded, since one entry can relight many muscles; a failed
-// call leaves it untouched and surfaces its message in `error`. Only the newest
-// request may update state.
+// call leaves it untouched and surfaces its message in `error`. An action answers
+// whether it was saved, whatever its reload does, so no one saves it twice. Only
+// the newest request may update state.
 
 const GENERIC_FAILURE = 'Something went wrong. Please try again.';
+const SAVED_NOT_REFRESHED = 'Saved, but the page could not refresh. Reload to see it.';
 const EMPTY = { today: null, areas: [], cards: [], archived: [] };
 
 const useBody = () => {
@@ -25,7 +27,7 @@ const useBody = () => {
     }, []);
 
     // Resolves true only when this request's answer was applied.
-    const reload = useCallback(async () => {
+    const load = useCallback(async (failureMessage) => {
         latestRequest.current += 1;
         const requestId = latestRequest.current;
         const isStale = () => !isMounted.current || requestId !== latestRequest.current;
@@ -38,11 +40,12 @@ const useBody = () => {
             return true;
         } catch (err) {
             if (isStale()) return false;
-            setError(err?.message || GENERIC_FAILURE);
+            setError(failureMessage || err?.message || GENERIC_FAILURE);
             setStatus('error');
             return false;
         }
     }, []);
+    const reload = useCallback(() => load(), [load]);
 
     useEffect(() => {
         reload();
@@ -55,8 +58,9 @@ const useBody = () => {
             if (isMounted.current) setError(err?.message || GENERIC_FAILURE);
             return false;
         }
-        return reload();
-    }, [reload]);
+        await load(SAVED_NOT_REFRESHED);
+        return true;
+    }, [load]);
 
     const log = useCallback(
         (cardId, { sets, amount, pounds }) =>

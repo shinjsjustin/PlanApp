@@ -89,6 +89,10 @@ test.describe('body states', () => {
 
         await page.getByRole('combobox', { name: 'Muscle' }).selectOption(PICKED_MUSCLE);
         await expect(page.getByRole('heading', { name: 'Lower back' })).toBeVisible();
+        const workedBy = page.locator('.body-details li');
+        await expect(workedBy).toHaveCount(3);
+        // The details scroll, so a card below the fold is clipped without a trace.
+        for (const item of await workedBy.all()) await expect(item).toBeInViewport({ ratio: 1 });
         await shot(page, 'muscle', kind);
     });
 
