@@ -6,6 +6,7 @@ import { selectedRoles, toggleSelection } from '../../lib/bodyView';
 import FormDialog, { confirmDiscard } from '../AddressBook/FormDialog';
 import BodyCard from './BodyCard';
 import BodyDiagram from './BodyDiagram';
+import EntryHistory from './EntryHistory';
 import LogForm from './LogForm';
 import MusclePanel from './MusclePanel';
 import '../Styling/Places.css';
@@ -21,20 +22,20 @@ const BodyPage = () => {
 
     const pick = (next) => setSelection((current) => toggleSelection(current, next));
 
-    const openLog = (card) => {
-        setDialog({ card, hasFailed: false });
+    const openDialog = (kind, card) => {
+        setDialog({ kind, card, hasFailed: false });
         setIsDirty(false);
     };
 
     const closeDialog = () => setDialog(null);
 
     const save = async (payload) => {
-        const { card } = dialog;
-        const didSucceed = await body.log(card.id, payload);
+        const opened = dialog;
+        const didSucceed = await body.log(opened.card.id, payload);
         // The dialog may have been closed or reopened while the save was running.
         setDialog((current) => {
-            if (current?.card !== card) return current;
-            return didSucceed ? null : { card, hasFailed: true };
+            if (current !== opened) return current;
+            return didSucceed ? null : { ...opened, hasFailed: true };
         });
     };
 
@@ -83,7 +84,8 @@ const BodyPage = () => {
                                     card={card}
                                     isPicked={selection?.kind === 'card' && selection.id === card.id}
                                     onPick={() => pick({ kind: 'card', id: card.id })}
-                                    onLog={() => openLog(card)}
+                                    onLog={() => openDialog('log', card)}
+                                    onHistory={() => openDialog('history', card)}
                                 />
                             ))}
                         </ul>
@@ -91,7 +93,19 @@ const BodyPage = () => {
                 </div>
             )}
 
-            {dialog && (
+            {dialog?.kind === 'history' && (
+                <FormDialog title={`History: ${dialog.card.name}`} isDirty={isDirty} onClose={closeDialog}>
+                    <EntryHistory
+                        // The reloaded card carries the last numbers a new entry starts from.
+                        card={body.cards.find(({ id }) => id === dialog.card.id) ?? dialog.card}
+                        today={body.today}
+                        onChanged={body.reload}
+                        onDirtyChange={setIsDirty}
+                    />
+                </FormDialog>
+            )}
+
+            {dialog?.kind === 'log' && (
                 <FormDialog
                     title={`Log ${dialog.card.name}`}
                     isDirty={isDirty}
