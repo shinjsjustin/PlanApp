@@ -38,8 +38,7 @@ const openHistory = async (page, name) => {
 };
 
 const closeDialog = async (page) => {
-    // The backdrop, not Escape: saving removes the focused button, so keys no longer reach the dialog.
-    await page.mouse.click(1, 1);
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
     await page.evaluate(() => window.scrollTo(0, 0));
 };
@@ -122,12 +121,50 @@ test.describe('body editing states', () => {
             page.once('dialog', (confirm) => confirm.accept());
             await entries.first().getByRole('button', { name: 'Delete' }).click();
             await expect(entries).toHaveCount(1);
+            await expect(dialog.locator(':focus')).toHaveCount(1);
             await expect(card).toContainText('9 days ago');
             await expect(card).toContainText('3 x 15 reps');
             // Nine days of the ten leaves one eighth of the brightness.
             await expect.poll(async () => [...new Set(changedFills(halfFaded, await fills(page)))])
                 .toEqual(['0.125']);
         });
+    });
+
+    test('body history keeps keyboard focus in the pop-up', async ({ page, request }) => {
+        const { cards } = await bodyOverview(request);
+        const { id } = cards.find((card) => card.name === BRIGHT_CARD);
+        // Refused here, so the seed stays as it is.
+        await page.route(`**/body/cards/${id}/entries`, (route) => (route.request().method() === 'POST'
+            ? route.fulfill({ status: 500, json: { error: 'Not saved' } })
+            : route.continue()));
+        await openBody(page);
+        const opener = cardNamed(page, BRIGHT_CARD).getByRole('button', { name: 'History' });
+        const dialog = page.getByRole('dialog');
+        const focused = dialog.locator(':focus');
+
+        await openHistory(page, BRIGHT_CARD);
+        await expect(focused).toHaveCount(1);
+        await page.keyboard.press('Shift+Tab');
+        await expect(dialog.getByRole('button', { name: 'Delete' }).last()).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(focused).toHaveCount(1);
+
+        await dialog.getByRole('button', { name: 'Add entry' }).click();
+        await expect(dialog.getByLabel('Sets')).toBeFocused();
+        // Twice, because the second refusal shows nothing new.
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            const refused = page.waitForResponse((response) => response.status() === 500);
+            await dialog.getByRole('button', { name: 'Save' }).click();
+            await refused;
+            await expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled();
+            await expect(focused).toHaveCount(1);
+        }
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await expect(focused).toHaveCount(1);
+
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(opener).toBeFocused();
     });
 
     test('body log form says what is wrong with sets and reps', async ({ page }, testInfo) => {

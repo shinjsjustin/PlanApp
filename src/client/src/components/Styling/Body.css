@@ -11,7 +11,8 @@
 .body-archived .neon-button,
 .body-empty button,
 .body-card-actions .neon-button,
-.body-history .neon-button {
+.body-history .neon-button,
+.body-log-form .neon-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;

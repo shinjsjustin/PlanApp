@@ -16,10 +16,25 @@ const EntryHistory = ({ card, today, onChanged, onDirtyChange }) => {
     // A save settles after renders have moved on, so it reads the open form here.
     const formRef = useRef(null);
     const isDirtyRef = useRef(false);
+    const historyRef = useRef(null);
 
     useEffect(() => () => {
         formRef.current = null;
     }, []);
+
+    const holdFocus = () => historyRef.current.focus({ preventScroll: true });
+
+    // The pop-up only hears Escape and Tab while focus is inside it. The button
+    // that opens or closes a form unmounts, so focus moves to what replaced it.
+    // Deferred, so the pop-up first notes its opener to hand focus back to.
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            const firstField = historyRef.current.querySelector('input');
+            if (firstField) firstField.focus();
+            else holdFocus();
+        });
+        return () => clearTimeout(timer);
+    }, [form]);
 
     const trackDirty = (isDirty) => {
         isDirtyRef.current = isDirty;
@@ -37,6 +52,7 @@ const EntryHistory = ({ card, today, onChanged, onDirtyChange }) => {
     };
 
     const save = async (opened, payload) => {
+        holdFocus(); // Save is disabled while it runs, which would drop focus.
         const didSave = await (opened.entry ? edit(opened.entry.id, payload) : add(payload));
         if (!didSave) return;
         onChanged();
@@ -46,6 +62,7 @@ const EntryHistory = ({ card, today, onChanged, onDirtyChange }) => {
 
     const confirmDelete = async (entry) => {
         if (!window.confirm('Delete this entry?')) return;
+        holdFocus(); // The focused Delete button goes away with its row.
         if (await remove(entry.id)) onChanged();
     };
 
@@ -67,7 +84,7 @@ const EntryHistory = ({ card, today, onChanged, onDirtyChange }) => {
     );
 
     return (
-        <div className="body-history">
+        <div ref={historyRef} className="body-history" role="group" aria-label="Past entries" tabIndex={0}>
             {!form && alert}
             {!card.archivedAt && (form?.id === NEW_ENTRY
                 ? logForm({ ...draftFor(card), on: today }, card.measure)
