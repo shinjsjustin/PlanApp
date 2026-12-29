@@ -1,42 +1,12 @@
 'use strict';
 
-const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('@playwright/test');
-const { dataOf } = require('../e2e/helpers');
-const { apiUrl, savedToken } = require('./session');
+const { SIZES, shotsInto, openBody, cardNamed, unlogCard } = require('./bodySupport');
 
-const RENDERS_DIR = path.join('.handoffs', 'renders', 'IDEA-0045', 'P2');
-const SIZES = {
-    iphone: { kind: 'phone', viewport: { width: 390, height: 844 } },
-    'desktop-1440': { kind: 'desktop', viewport: { width: 1440, height: 900 } },
-};
+const shot = shotsInto(path.join('.handoffs', 'renders', 'IDEA-0045', 'P2'));
 const LOGGED_CARD = 'Calf raise';
 const PICKED_MUSCLE = 'lower-back';
-
-const shot = (page, state, kind, { fullPage = true } = {}) => {
-    fs.mkdirSync(RENDERS_DIR, { recursive: true });
-    // CSS scale keeps the file at the viewport size even on a 3x device.
-    return page.screenshot({ path: path.join(RENDERS_DIR, `${state}-${kind}.png`), fullPage, scale: 'css' });
-};
-
-const openBody = async (page) => {
-    await page.goto('/body');
-    await page.locator('.body-card').first().waitFor();
-    await page.waitForLoadState('networkidle');
-};
-
-const cardNamed = (page, name) => page.locator('.body-card').filter({ hasText: name });
-
-// Removes what the logged state added, so every project starts from the same seed.
-const unlogCard = async (request, name) => {
-    const headers = { Authorization: `Bearer ${savedToken()}` };
-    const { cards } = await dataOf(await request.get(`${apiUrl()}/body`, { headers }));
-    const card = cards.find((candidate) => candidate.name === name);
-    const url = `${apiUrl()}/body/cards/${card.id}/entries`;
-    const { entries } = await dataOf(await request.get(url, { headers }));
-    for (const { id } of entries) await dataOf(await request.delete(`${url}/${id}`, { headers }));
-};
 
 test.describe('body states', () => {
     // These states need the seeded cards and write an entry, so never against a live site.
