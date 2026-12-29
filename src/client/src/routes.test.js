@@ -3,6 +3,7 @@ import { MemoryRouter, Navigate, Routes, Route, useLocation } from 'react-router
 import ProtectedRoute from './config/ProtectedRoute';
 import routes from './routes';
 import RemindersPage from './components/Reminders/RemindersPage';
+import BodyPage from './components/Body/BodyPage';
 
 const routeFor = (path) => routes.find((route) => route.path === path);
 
@@ -53,6 +54,11 @@ describe('routes', () => {
     test('/waiting renders the Waiting page behind ProtectedRoute', () => {
         expect(routeFor('/waiting').element.type).toBe(ProtectedRoute);
         expect(routeFor('/waiting').element.props.children.type).toBe(RemindersPage);
+    });
+
+    test('/body renders the Body page behind ProtectedRoute', () => {
+        expect(routeFor('/body').element.type).toBe(ProtectedRoute);
+        expect(routeFor('/body').element.props.children.type).toBe(BodyPage);
     });
 
     test('/reminders redirects to /waiting keeping the query string', () => {

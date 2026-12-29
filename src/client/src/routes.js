@@ -13,6 +13,7 @@ import RemindersPage from './components/Reminders/RemindersPage';
 import ChoresPage from './components/Chores/ChoresPage';
 import CombinationsPage from './components/Combinations/CombinationsPage';
 import ShortcutsPage from './components/Shortcuts/ShortcutsPage';
+import BodyPage from './components/Body/BodyPage';
 
 import ProtectedRoute from './config/ProtectedRoute';
 import UnprotectedRoute from './config/UnprotectedRoute';
@@ -62,6 +63,7 @@ const routes = [
     { path: '/address-book', element: <ProtectedRoute><AddressBookPage /></ProtectedRoute> },
     { path: '/combinations', element: <ProtectedRoute><CombinationsPage /></ProtectedRoute> },
     { path: '/shortcuts',    element: <ProtectedRoute><ShortcutsPage /></ProtectedRoute> },
+    { path: '/body',         element: <ProtectedRoute><BodyPage /></ProtectedRoute> },
     { path: '/places',       element: <Navigate to="/address-book" replace /> },
 
     // The template's dashboard is gone; old links land on /projects.

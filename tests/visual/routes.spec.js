@@ -9,6 +9,7 @@ const { guardReadOnly, listProjects, savedToken } = require('./session');
 
 const SCREENSHOT_DIR = 'visual-screenshots';
 const SIGNED_OUT = { cookies: [], origins: [] };
+const PAGES = [...ROUTES, { name: 'body', path: '/body', signedIn: true }];
 
 const slugOf = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -35,7 +36,7 @@ const expectNoProblems = (problems) => expect(problems, problems.join('\n')).toE
 test.describe('signed out', () => {
     test.use({ storageState: SIGNED_OUT });
 
-    for (const route of ROUTES.filter((r) => !r.signedIn)) {
+    for (const route of PAGES.filter((r) => !r.signedIn)) {
         test(route.name, async ({ page }, testInfo) => {
             expectNoProblems(await visit(page, testInfo, { ...route, slug: slugOf(route.name) }));
         });
@@ -43,7 +44,7 @@ test.describe('signed out', () => {
 });
 
 test.describe('signed in', () => {
-    for (const route of ROUTES.filter((r) => r.signedIn)) {
+    for (const route of PAGES.filter((r) => r.signedIn)) {
         test(route.name, async ({ page }, testInfo) => {
             expectNoProblems(await visit(page, testInfo, { ...route, slug: slugOf(route.name) }));
         });
