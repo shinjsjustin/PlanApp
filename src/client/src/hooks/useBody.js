@@ -9,7 +9,7 @@ import { api } from '../lib/api';
 // the newest request may update state.
 
 const GENERIC_FAILURE = 'Something went wrong. Please try again.';
-const SAVED_NOT_REFRESHED = 'Saved, but the page could not refresh. Reload to see it.';
+export const SAVED_NOT_REFRESHED = 'Saved, but the page could not refresh. Reload to see it.';
 const EMPTY = { today: null, areas: [], cards: [], archived: [] };
 
 const useBody = () => {
@@ -69,7 +69,15 @@ const useBody = () => {
     );
     const seed = useCallback(() => act(() => api.post('/body/seed')), [act]);
 
-    return { status, ...body, error, reload, log, seed };
+    const addCard = useCallback((fields) => act(() => api.post('/body/cards', fields)), [act]);
+    const editCard = useCallback(
+        (cardId, fields) => act(() => api.patch(`/body/cards/${cardId}`, fields)),
+        [act],
+    );
+    const archive = useCallback((cardId) => act(() => api.post(`/body/cards/${cardId}/archive`)), [act]);
+    const restore = useCallback((cardId) => act(() => api.post(`/body/cards/${cardId}/restore`)), [act]);
+
+    return { status, ...body, error, reload, log, seed, addCard, editCard, archive, restore };
 };
 
 export default useBody;

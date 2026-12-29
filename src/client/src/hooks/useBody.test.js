@@ -89,6 +89,45 @@ describe('useBody', () => {
         expect(outcome).toBe(true);
     });
 
+    const FIELDS = { name: 'Row', measure: 'reps', main: ['upper-back'], secondary: ['biceps'] };
+
+    it.each([
+        ['addCard', (r) => r.addCard(FIELDS), 'post', ['/body/cards', FIELDS]],
+        ['editCard', (r) => r.editCard(1, FIELDS), 'patch', ['/body/cards/1', FIELDS]],
+        ['archive', (r) => r.archive(1), 'post', ['/body/cards/1/archive']],
+        ['restore', (r) => r.restore(3), 'post', ['/body/cards/3/restore']],
+    ])('%s sends the right call, reloads and resolves true', async (_name, call, method, sent) => {
+        const { result } = await mountReady();
+        api[method].mockResolvedValue({});
+        api.get.mockResolvedValue(AFTER);
+        let outcome;
+        await act(async () => {
+            outcome = await call(result.current);
+        });
+        expect(api[method].mock.calls).toEqual([sent]);
+        expect(api.get).toHaveBeenCalledTimes(2);
+        expect(dataOf(result.current)).toEqual(AFTER);
+        expect(outcome).toBe(true);
+    });
+
+    it.each([
+        ['addCard', (r) => r.addCard(FIELDS), 'post'],
+        ['editCard', (r) => r.editCard(1, FIELDS), 'patch'],
+        ['archive', (r) => r.archive(1), 'post'],
+        ['restore', (r) => r.restore(3), 'post'],
+    ])('a refused %s keeps the data, sets error and resolves false', async (_name, call, method) => {
+        const { result } = await mountReady();
+        api[method].mockRejectedValue(new Error('taken'));
+        let outcome;
+        await act(async () => {
+            outcome = await call(result.current);
+        });
+        expect(outcome).toBe(false);
+        expect(api.get).toHaveBeenCalledTimes(1);
+        expect(dataOf(result.current)).toEqual(BEFORE);
+        expect(result.current.error).toBe('taken');
+    });
+
     it('seed posts without a body, reloads and resolves true', async () => {
         const { result } = await mountReady();
         api.post.mockResolvedValue({});
