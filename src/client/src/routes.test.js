@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import ProtectedRoute from './config/ProtectedRoute';
 import routes from './routes';
@@ -102,7 +102,9 @@ describe('/body history pop-up', () => {
     };
     const BODY = { today: '2026-10-29', areas: [], cards: [CARD], archived: [] };
 
-    const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
+    // The cards have buttons of the same names, so these look inside the pop-up.
+    const inDialog = () => within(screen.getByRole('dialog'));
+    const click = (name) => fireEvent.click(inDialog().getByRole('button', { name }));
     const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
     const bodyLoads = () => api.get.mock.calls.filter(([path]) => path === '/body').length;
 
@@ -110,7 +112,7 @@ describe('/body history pop-up', () => {
         const page = routeFor('/body').element.props.children;
         render(<MemoryRouter>{page}</MemoryRouter>);
         fireEvent.click(await screen.findByRole('button', { name: 'History' }));
-        await screen.findByRole('button', { name: 'Edit' });
+        await inDialog().findByRole('button', { name: 'Edit' });
     };
 
     beforeEach(() => {
@@ -189,5 +191,142 @@ describe('/body history pop-up', () => {
         );
         await screen.findByRole('button', { name: 'Edit' });
         expect(screen.queryByRole('button', { name: 'Add entry' })).not.toBeInTheDocument();
+    });
+});
+
+describe('/body cards', () => {
+    const AREAS = [
+        { area: 'chest', name: 'Chest', level: 0, daysSince: null, lastDoneOn: null },
+        { area: 'biceps', name: 'Biceps', level: 0, daysSince: null, lastDoneOn: null },
+        { area: 'triceps', name: 'Triceps', level: 0, daysSince: null, lastDoneOn: null },
+    ];
+    const PRESS = {
+        id: 4, name: 'Press', measure: 'reps', main: ['chest'], secondary: ['triceps'], archivedAt: null,
+        daysSince: null, last: null,
+    };
+    const CURL = { ...PRESS, id: 7, name: 'Curl', main: ['biceps'], secondary: [], archivedAt: '2026-10-01' };
+
+    const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
+    const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    const openPage = async ({ cards = [PRESS], archived = [] } = {}) => {
+        api.get.mockImplementation(async (path) => (
+            path === '/body' ? { today: '2026-10-29', areas: AREAS, cards, archived } : { entries: [] }
+        ));
+        render(<MemoryRouter>{routeFor('/body').element.props.children}</MemoryRouter>);
+        await screen.findByRole('button', { name: 'New card' });
+    };
+
+    beforeEach(() => {
+        api.get.mockReset();
+        api.post.mockReset().mockResolvedValue({});
+        api.patch.mockReset().mockResolvedValue({});
+        window.confirm = jest.fn(() => true);
+    });
+
+    test('adds a card from the header when there are none yet', async () => {
+        await openPage({ cards: [] });
+        click('New card');
+        type('Name', '  Dips ');
+        type('Measure', 'seconds');
+        type('Triceps', 'main');
+        type('Chest', 'secondary');
+        click('Save');
+        await gone();
+        expect(api.post.mock.calls).toEqual([
+            ['/body/cards', { name: 'Dips', measure: 'seconds', main: ['triceps'], secondary: ['chest'] }],
+        ]);
+    });
+
+    test('marks each bad field with its own error and saves nothing', async () => {
+        await openPage();
+        click('New card');
+        click('Save');
+        expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true');
+        expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Enter a name.');
+        expect(screen.getByLabelText('Name')).toHaveFocus();
+        expect(screen.getByLabelText('Chest')).toHaveAttribute('aria-invalid', 'true');
+        expect(screen.getByLabelText('Chest')).toHaveAccessibleDescription('Pick at least one main muscle.');
+        expect(api.post).not.toHaveBeenCalled();
+    });
+
+    test('a refused name keeps the form open with the server message', async () => {
+        api.post.mockRejectedValue(new Error('You already have a card with that name.'));
+        await openPage();
+        click('New card');
+        type('Name', 'Press');
+        type('Chest', 'main');
+        click('Save');
+        const dialog = screen.getByRole('dialog');
+        expect(await within(dialog).findByText('You already have a card with that name.')).toBeInTheDocument();
+        expect(screen.getByLabelText('Name')).toHaveValue('Press');
+        expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    });
+
+    test('edits a card from its current fields, saving once however often Save is pressed', async () => {
+        await openPage();
+        click('Edit');
+        expect(screen.getByLabelText('Name')).toHaveValue('Press');
+        expect(screen.getByLabelText('Chest')).toHaveValue('main');
+        expect(screen.getByLabelText('Triceps')).toHaveValue('secondary');
+        expect(screen.getByLabelText('Biceps')).toHaveValue('');
+        type('Triceps', '');
+        click('Save');
+        fireEvent.submit(screen.getByLabelText('Name').closest('form'));
+        await gone();
+        expect(api.patch.mock.calls).toEqual([
+            ['/body/cards/4', { name: 'Press', measure: 'reps', main: ['chest'], secondary: [] }],
+        ]);
+    });
+
+    test('a muscle set back to what it was is not an unsaved change', async () => {
+        await openPage();
+        click('Edit');
+        type('Chest', '');
+        type('Chest', 'main');
+        click('Cancel');
+        expect(window.confirm).not.toHaveBeenCalled();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    test('archives only once confirmed, and only once', async () => {
+        await openPage();
+        click('Edit');
+        window.confirm.mockReturnValueOnce(false);
+        click('Archive');
+        expect(api.post).not.toHaveBeenCalled();
+        click('Archive');
+        click('Archive');
+        await gone();
+        expect(api.post.mock.calls).toEqual([['/body/cards/4/archive']]);
+        expect(window.confirm).toHaveBeenLastCalledWith('Archive this card? Its history is kept.');
+    });
+
+    test('a new card has nothing to archive', async () => {
+        await openPage();
+        click('New card');
+        expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument();
+    });
+
+    test('restores an archived card, listed even with no active card', async () => {
+        await openPage({ cards: [], archived: [CURL] });
+        expect(screen.getByText('Curl')).toBeInTheDocument();
+        click('Restore');
+        await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+        expect(api.post.mock.calls).toEqual([['/body/cards/7/restore']]);
+    });
+
+    test('opens an archived card history without a new entry', async () => {
+        await openPage({ cards: [], archived: [CURL] });
+        click('History');
+        expect(await screen.findByText('No entries yet.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Add entry' })).not.toBeInTheDocument();
+        expect(api.get).toHaveBeenCalledWith('/body/cards/7/entries');
+    });
+
+    test('has no archived section when nothing is archived', async () => {
+        await openPage();
+        expect(screen.queryByRole('heading', { name: 'Archived' })).not.toBeInTheDocument();
     });
 });

@@ -4,8 +4,10 @@ import { Link } from 'react-router-dom';
 import useBody from '../../hooks/useBody';
 import { selectedRoles, toggleSelection } from '../../lib/bodyView';
 import FormDialog, { confirmDiscard } from '../AddressBook/FormDialog';
+import ArchivedCards from './ArchivedCards';
 import BodyCard from './BodyCard';
 import BodyDiagram from './BodyDiagram';
+import CardForm from './CardForm';
 import EntryHistory from './EntryHistory';
 import LogForm from './LogForm';
 import MusclePanel from './MusclePanel';
@@ -29,15 +31,21 @@ const BodyPage = () => {
 
     const closeDialog = () => setDialog(null);
 
-    const save = async (payload) => {
+    const settle = async (action) => {
         const opened = dialog;
-        const didSucceed = await body.log(opened.card.id, payload);
+        const didSucceed = await action();
         // The dialog may have been closed or reopened while the save was running.
         setDialog((current) => {
             if (current !== opened) return current;
             return didSucceed ? null : { ...opened, hasFailed: true };
         });
     };
+
+    const saveLog = (payload) => settle(() => body.log(dialog.card.id, payload));
+    const saveCard = (payload) => settle(
+        () => (dialog.card ? body.editCard(dialog.card.id, payload) : body.addCard(payload)),
+    );
+    const archiveCard = () => settle(() => body.archive(dialog.card.id));
 
     const requestCancel = () => {
         if (confirmDiscard(isDirty)) closeDialog();
@@ -47,6 +55,11 @@ const BodyPage = () => {
         <main className="body-page">
             <header className="places-header">
                 <h1>Body</h1>
+                {hasData && (
+                    <button type="button" className="neon-button body-new" onClick={() => openDialog('card', null)}>
+                        New card
+                    </button>
+                )}
                 <Link className="neon-button body-back" to="/track">Back to Track</Link>
             </header>
 
@@ -69,27 +82,35 @@ const BodyPage = () => {
                         />
                     </div>
 
-                    {body.cards.length === 0 ? (
-                        <div className="body-empty">
-                            <p>No cards yet.</p>
-                            <button type="button" className="neon-button" onClick={body.seed}>
-                                Load starter cards
-                            </button>
-                        </div>
-                    ) : (
-                        <ul className="body-cards">
-                            {body.cards.map((card) => (
-                                <BodyCard
-                                    key={card.id}
-                                    card={card}
-                                    isPicked={selection?.kind === 'card' && selection.id === card.id}
-                                    onPick={() => pick({ kind: 'card', id: card.id })}
-                                    onLog={() => openDialog('log', card)}
-                                    onHistory={() => openDialog('history', card)}
-                                />
-                            ))}
-                        </ul>
-                    )}
+                    <div>
+                        {body.cards.length === 0 ? (
+                            <div className="body-empty">
+                                <p>No cards yet.</p>
+                                <button type="button" className="neon-button" onClick={body.seed}>
+                                    Load starter cards
+                                </button>
+                            </div>
+                        ) : (
+                            <ul className="body-cards">
+                                {body.cards.map((card) => (
+                                    <BodyCard
+                                        key={card.id}
+                                        card={card}
+                                        isPicked={selection?.kind === 'card' && selection.id === card.id}
+                                        onPick={() => pick({ kind: 'card', id: card.id })}
+                                        onLog={() => openDialog('log', card)}
+                                        onHistory={() => openDialog('history', card)}
+                                        onEdit={() => openDialog('card', card)}
+                                    />
+                                ))}
+                            </ul>
+                        )}
+                        <ArchivedCards
+                            cards={body.archived}
+                            onRestore={(card) => body.restore(card.id)}
+                            onHistory={(card) => openDialog('history', card)}
+                        />
+                    </div>
                 </div>
             )}
 
@@ -112,7 +133,25 @@ const BodyPage = () => {
                     error={dialog.hasFailed ? body.error : null}
                     onClose={closeDialog}
                 >
-                    <LogForm card={dialog.card} onSubmit={save} onCancel={requestCancel} onDirtyChange={setIsDirty} />
+                    <LogForm card={dialog.card} onSubmit={saveLog} onCancel={requestCancel} onDirtyChange={setIsDirty} />
+                </FormDialog>
+            )}
+
+            {dialog?.kind === 'card' && (
+                <FormDialog
+                    title={dialog.card ? `Edit ${dialog.card.name}` : 'New card'}
+                    isDirty={isDirty}
+                    onClose={closeDialog}
+                >
+                    <CardForm
+                        card={dialog.card}
+                        areas={body.areas}
+                        error={dialog.hasFailed ? body.error : null}
+                        onSubmit={saveCard}
+                        onArchive={archiveCard}
+                        onCancel={requestCancel}
+                        onDirtyChange={setIsDirty}
+                    />
                 </FormDialog>
             )}
         </main>
