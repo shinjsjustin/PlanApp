@@ -7,6 +7,7 @@ import ThoughtsLink from '../Navigation/ThoughtsLink';
 import PlacesLink from '../Navigation/PlacesLink';
 import RemindersLink from '../Navigation/RemindersLink';
 import ChoresLink from '../Navigation/ChoresLink';
+import BodyLink from '../Navigation/BodyLink';
 import SettingsLink from '../Navigation/SettingsLink';
 import useCardHeights from '../../hooks/useCardHeights';
 import useIsPhone from '../../hooks/useIsPhone';
@@ -103,6 +104,7 @@ const ProjectsHome = () => {
                     <PlacesLink />
                     <RemindersLink />
                     <ChoresLink />
+                    {!isPhone && <BodyLink />}
                     <SettingsLink />
                     {!isPhone && (
                         <Link className="projects-calendar-link neon-button" to="/track">

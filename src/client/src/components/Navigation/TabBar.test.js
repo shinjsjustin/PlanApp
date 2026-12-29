@@ -38,6 +38,12 @@ describe('TabBar', () => {
         expect(screen.getByRole('link', { name: 'Chores' })).toHaveAttribute('href', '/chores');
     });
 
+    it('shows the same six tabs in order on /body', () => {
+        renderAt('/body');
+        const names = screen.queryAllByRole('link').map((l) => l.textContent);
+        expect(names).toEqual(['Home', 'Waiting', 'Track', 'Thoughts', 'Chores', 'Address Book']);
+    });
+
     it('keeps /waiting as a tab path and drops /reminders', () => {
         expect(TAB_PATHS).toContain('/waiting');
         expect(TAB_PATHS).not.toContain('/reminders');

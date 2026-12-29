@@ -251,6 +251,15 @@ describe('ProjectsHome', () => {
         );
     });
 
+    test('offers a link through to Body on desktop', async () => {
+        api.get.mockResolvedValue([aProject()]);
+
+        renderHome();
+        await waitForLoadToFinish();
+
+        expect(screen.getByRole('link', { name: 'Body' })).toHaveAttribute('href', '/body');
+    });
+
     test('styles the calendar link and New project button as neon buttons', async () => {
         api.get.mockResolvedValue([aProject()]);
         renderHome();

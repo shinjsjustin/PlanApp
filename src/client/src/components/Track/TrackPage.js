@@ -5,6 +5,7 @@ import useTrack from '../../hooks/useTrack';
 import { dropIntent } from '../../lib/trackDeadline';
 import GoogleConnectButton from '../Google/GoogleConnectButton';
 import LivedLink from '../Navigation/LivedLink';
+import BodyLink from '../Navigation/BodyLink';
 import DeadlineDialog from './DeadlineDialog';
 import TrackTimeline from './TrackTimeline';
 import TrackTray from './TrackTray';
@@ -41,6 +42,7 @@ export default function TrackPage() {
                 <h1>Track</h1>
                 <GoogleConnectButton />
                 <LivedLink />
+                <BodyLink />
             </header>
             {error && <p className="track-error" role="alert">{error}</p>}
             {status === 'loading' && <p className="chore-timeline-empty">Loading</p>}
