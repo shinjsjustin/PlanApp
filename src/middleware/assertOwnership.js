@@ -106,6 +106,11 @@ const OWNER_QUERIES = {
               JOIN chores c ON c.id = l.chore_id
               WHERE l.id = ?`,
     },
+    // Owned directly by a user; the row returned is the exercise card itself.
+    bodyCard: {
+        label: 'Card',
+        sql: 'SELECT id, owner_id FROM body_cards WHERE id = ?',
+    },
     // Owned directly by a user; the row returned is the deck itself.
     combinationDeck: {
         label: 'Deck',

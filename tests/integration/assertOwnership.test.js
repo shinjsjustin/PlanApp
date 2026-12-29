@@ -1,6 +1,7 @@
 'use strict';
 
 const assertOwnership = require('../../src/middleware/assertOwnership');
+const bodyCardsRepo = require('../../src/db/repositories/bodyCardsRepo');
 const calendarDaysRepo = require('../../src/db/repositories/calendarDaysRepo');
 const calendarNotesRepo = require('../../src/db/repositories/calendarNotesRepo');
 const peopleRepo = require('../../src/db/repositories/peopleRepo');
@@ -286,5 +287,45 @@ describe('assertOwnership person', () => {
         await expect(
             assertOwnership(conn, 'person', 987654321, ownerId)
         ).rejects.toMatchObject({ status: 404 });
+    });
+});
+
+describe('assertOwnership bodyCard', () => {
+    const newCard = (conn, ownerId, name) =>
+        bodyCardsRepo.create(conn, { ownerId, name, measure: 'reps', main: ['abs'] });
+
+    test('returns the card row for its owner', async () => {
+        // Arrange — a stranger's card goes in first so an unfiltered query fails.
+        const conn = getConn();
+        const intruderId = await createTestUser(conn);
+        await newCard(conn, intruderId, 'Not this one');
+        const ownerId = await createTestUser(conn);
+        const card = await newCard(conn, ownerId, 'Mine');
+
+        // Act
+        const owned = await assertOwnership(conn, 'bodyCard', card.id, ownerId);
+
+        // Assert
+        expect(owned).toMatchObject({ id: card.id, owner_id: ownerId });
+    });
+
+    test('forbids another user’s card', async () => {
+        const conn = getConn();
+        const ownerId = await createTestUser(conn);
+        const strangerId = await createTestUser(conn);
+        const card = await newCard(conn, ownerId, 'Mine');
+
+        await expect(
+            assertOwnership(conn, 'bodyCard', card.id, strangerId)
+        ).rejects.toMatchObject({ status: 403 });
+    });
+
+    test('404s for a missing card', async () => {
+        const conn = getConn();
+        const ownerId = await createTestUser(conn);
+
+        await expect(
+            assertOwnership(conn, 'bodyCard', 987654321, ownerId)
+        ).rejects.toMatchObject({ status: 404, message: 'Card not found' });
     });
 });
