@@ -3,6 +3,7 @@
 const request = require('supertest');
 
 const app = require('../../src/server');
+const bodyCardsRepo = require('../../src/db/repositories/bodyCardsRepo');
 const layersRepo = require('../../src/db/repositories/layersRepo');
 const projectsRepo = require('../../src/db/repositories/projectsRepo');
 const sequencesRepo = require('../../src/db/repositories/sequencesRepo');
@@ -39,7 +40,9 @@ const buildGraph = async (conn) => {
 
     const thought = await thoughtsRepo.create(conn, { ownerId, text: 'Buy rotors' });
 
-    return { ownerId, project, upper, parent, child, todo, thought };
+    const card = await bodyCardsRepo.create(conn, { ownerId, name: 'Row', measure: 'reps', main: ['biceps'] });
+
+    return { ownerId, project, upper, parent, child, todo, thought, card };
 };
 
 /**
@@ -88,15 +91,27 @@ const scopedEndpoints = (graph) => [
     ],
     ['PATCH /api/thoughts/:id', 'patch', `/api/thoughts/${graph.thought.id}`, { text: 'Taken' }],
     ['DELETE /api/thoughts/:id', 'delete', `/api/thoughts/${graph.thought.id}`, undefined],
+    ['GET /api/body/cards/:id', 'get', `/api/body/cards/${graph.card.id}`, undefined],
+    ['PATCH /api/body/cards/:id', 'patch', `/api/body/cards/${graph.card.id}`, { name: 'Taken' }],
+    ['POST /api/body/cards/:id/archive', 'post', `/api/body/cards/${graph.card.id}/archive`, undefined],
+    ['POST /api/body/cards/:id/restore', 'post', `/api/body/cards/${graph.card.id}/restore`, undefined],
 ];
 
-/** Both endpoints that name no resource. */
+/** Endpoints that name no resource. */
 const UNSCOPED_ENDPOINTS = [
     ['GET /api/projects', 'get', '/api/projects', undefined],
     ['POST /api/projects', 'post', '/api/projects', { title: 'Mine' }],
     ['GET /api/thoughts', 'get', '/api/thoughts', undefined],
     ['POST /api/thoughts', 'post', '/api/thoughts', { text: 'Mine' }],
     ['DELETE /api/thoughts', 'delete', '/api/thoughts', undefined],
+    ['GET /api/body', 'get', '/api/body', undefined],
+    [
+        'POST /api/body/cards',
+        'post',
+        '/api/body/cards',
+        { name: 'Mine', measure: 'reps', main: ['biceps'], secondary: [] },
+    ],
+    ['POST /api/body/seed', 'post', '/api/body/seed', undefined],
 ];
 
 /**
@@ -110,6 +125,7 @@ const SAMPLE_GRAPH = {
     child: { id: 4 },
     todo: { id: 5 },
     thought: { id: 6 },
+    card: { id: 7 },
 };
 
 const labelsOf = (endpoints) => endpoints.map(([label]) => label);

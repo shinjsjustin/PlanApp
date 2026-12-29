@@ -29,6 +29,7 @@ const livedRoutes = require('./routes/lived');
 const rhythmRoutes = require('./routes/rhythm');
 const waitingRoutes = require('./routes/waiting');
 const trackRoutes = require('./routes/track');
+const bodyRoutes = require('./routes/body');
 const legalRoutes = require('./routes/legal');
 
 const isAuth = require('./middleware/isAuth');
@@ -98,6 +99,7 @@ app.use('/api/people', isAuth, respond, peopleRoutes);
 app.use('/api/reminder-subcategories', isAuth, respond, reminderSubcategoriesRoutes);
 app.use('/api/reminders', isAuth, respond, remindersRoutes);
 app.use('/api/chores', isAuth, respond, choresRoutes);
+app.use('/api/body', isAuth, respond, bodyRoutes);
 app.use('/api/lived', isAuth, respond, livedRoutes);
 app.use('/api/rhythm', isAuth, respond, rhythmRoutes);
 app.use('/api/waiting', isAuth, respond, waitingRoutes);
