@@ -9,12 +9,11 @@ const { guardReadOnly, listProjects, savedToken } = require('./session');
 
 const SCREENSHOT_DIR = 'visual-screenshots';
 const SIGNED_OUT = { cookies: [], origins: [] };
-const PAGES = [...ROUTES, { name: 'body', path: '/body', signedIn: true }];
 
 const slugOf = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // Visits one page, saves and attaches a full-page screenshot, and returns its problems.
-async function visit(page, testInfo, { slug, path: url, open }) {
+async function visit(page, testInfo, { slug, path: url, open, passesUnder }) {
     await guardReadOnly(page);
     await page.goto(url);
     // Opening a form only reveals it; nothing is ever submitted.
@@ -28,7 +27,10 @@ async function visit(page, testInfo, { slug, path: url, open }) {
     await page.screenshot({ path: file, fullPage: true });
     await testInfo.attach(slug, { path: file, contentType: 'image/png' });
 
-    return (await checkPage(page)).map((problem) => `${slug}: ${problem}`);
+    const isIntended = (problem) => problem.includes(` sits under ${passesUnder} when scrolled`);
+    return (await checkPage(page))
+        .filter((problem) => !isIntended(problem))
+        .map((problem) => `${slug}: ${problem}`);
 }
 
 const expectNoProblems = (problems) => expect(problems, problems.join('\n')).toEqual([]);
@@ -36,7 +38,7 @@ const expectNoProblems = (problems) => expect(problems, problems.join('\n')).toE
 test.describe('signed out', () => {
     test.use({ storageState: SIGNED_OUT });
 
-    for (const route of PAGES.filter((r) => !r.signedIn)) {
+    for (const route of ROUTES.filter((r) => !r.signedIn)) {
         test(route.name, async ({ page }, testInfo) => {
             expectNoProblems(await visit(page, testInfo, { ...route, slug: slugOf(route.name) }));
         });
@@ -44,7 +46,7 @@ test.describe('signed out', () => {
 });
 
 test.describe('signed in', () => {
-    for (const route of PAGES.filter((r) => r.signedIn)) {
+    for (const route of ROUTES.filter((r) => r.signedIn)) {
         test(route.name, async ({ page }, testInfo) => {
             expectNoProblems(await visit(page, testInfo, { ...route, slug: slugOf(route.name) }));
         });

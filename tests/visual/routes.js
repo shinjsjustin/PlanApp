@@ -2,13 +2,15 @@
 
 // Static pages the visual suite visits. `open` is the name of a button to click
 // before the screenshot, for forms that start closed. Project pages depend on
-// the user's projects and are built in routes.spec.js.
+// the user's projects and are built in routes.spec.js. `passesUnder` names a
+// sticky element that the page's content is meant to scroll behind.
 const ROUTES = [
     { name: 'home signed out', path: '/', signedIn: false },
     { name: 'home signed in', path: '/', signedIn: true },
     { name: 'login', path: '/login', signedIn: false },
     { name: 'projects', path: '/projects', signedIn: true },
     { name: 'track', path: '/track', signedIn: true },
+    { name: 'body', path: '/body', signedIn: true, passesUnder: 'div.body-stage' },
     { name: 'thoughts', path: '/thoughts', signedIn: true },
     { name: 'waiting', path: '/waiting', signedIn: true },
     { name: 'waiting new form', path: '/waiting', signedIn: true, open: '+ New' },

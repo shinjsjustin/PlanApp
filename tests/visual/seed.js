@@ -140,6 +140,23 @@ const seedOverview = async (send, projectId, layerId) => {
     await send('post', `${base}/changes`, { text: 'Checked supplier prices', source: 'bourne-nightly' }, AS_BOURNE);
 };
 
+// Days before today for each logged starter card, chosen so the body shows bright (Row),
+// half-faded (Push-up) and grey (Squat) muscles. Calf raise stays unlogged so calves start grey.
+const BODY_LOGS = [
+    { name: 'Row', daysAgo: 1, entry: { sets: 3, amount: 10, pounds: 25 } },
+    { name: 'Push-up', daysAgo: 6, entry: { sets: 3, amount: 15 } },
+    { name: 'Squat', daysAgo: 12, entry: { sets: 4, amount: 8, pounds: 95 } },
+];
+
+/** Creates the starter body cards and logs some of them through the API. */
+const seedBody = async (send) => {
+    const { created } = await send('post', 'body/seed');
+    for (const { name, daysAgo, entry } of BODY_LOGS) {
+        const card = created.find((candidate) => candidate.name === name);
+        await send('post', `body/cards/${card.id}/entries`, { ...entry, on: localDayOffset(-daysAgo) });
+    }
+};
+
 /**
  * Recreates the visual user in the test database and fills it, through the API,
  * with data that exercises the awkward layouts. Returns the user's token.
@@ -251,6 +268,7 @@ const seedLocal = async () => {
         for (const { id, ...anchor } of RHYTHM_ANCHORS) await send('put', `rhythm/anchors/${id}`, anchor);
         for (const { id, ...gate } of rhythmGates()) await send('put', `rhythm/gates/${id}`, gate);
         await seedWaiting(send);
+        await seedBody(send);
         await send('post', 'combinations/import', combinationsDeck);
         await send('post', 'combinations/import', recipeDeck);
 
