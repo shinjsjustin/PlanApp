@@ -40,7 +40,7 @@ Each area has a `level` from 0 (grey) to 1, computed on every response and never
 - 2 to 10 days: fades evenly.
 - 10 days or more: 0.
 
-Full brightness is 1 for a `main` muscle and 0.5 for a `secondary` one. The area's `level` is the highest over its cards, and its `daysSince` and `lastDoneOn` come from the most recent. An area with no entry has `level` 0 and `daysSince` and `lastDoneOn` `null`. Archived cards still light their areas. Changing a card's muscles relights the body from all its entries.
+Full brightness is 1 for a `main` muscle and 0.5 for a `secondary` one. The area's `level` is the highest over its cards, and its `daysSince` and `lastDoneOn` come from the most recent. `daysSince` is never negative: an entry dated ahead of the caller's today counts as 0. An area with no entry has `level` 0 and `daysSince` and `lastDoneOn` `null`. Archived cards still light their areas. Changing a card's muscles relights the body from all its entries.
 
 ## The card object
 
@@ -57,7 +57,7 @@ Full brightness is 1 for a `main` muscle and 0.5 for a `secondary` one. The area
 }
 ```
 
-`daysSince` counts from the latest entry in any measure, or is `null` if never done. `last` is the newest entry (latest `doneOn`, then newest) logged in the card's current measure, or `null`.
+`daysSince` counts from the latest entry in any measure, or is `null` if never done. It is never negative: an entry dated ahead of the caller's today counts as 0. `last` is the newest entry (latest `doneOn`, then newest) logged in the card's current measure, or `null`.
 
 ## The entry object
 

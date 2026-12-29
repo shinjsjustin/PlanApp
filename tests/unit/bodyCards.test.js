@@ -92,6 +92,10 @@ describe('toCard', () => {
         expect(card.daysSince).toBe(2);
         expect(card.last).toEqual({ sets: 3, amount: 10, pounds: 25.5, doneOn: '2026-10-20' });
     });
+
+    test('counts a card last done after today as 0 days ago', () => {
+        expect(toCard({ ...row, last_done_on: '2026-11-01' }, '2026-10-31').daysSince).toBe(0);
+    });
 });
 
 describe('toBodyEntry', () => {

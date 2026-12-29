@@ -15,6 +15,9 @@ const dayNumber = (dateKey) => {
 
 const daysBetween = (from, to) => dayNumber(to) - dayNumber(from);
 
+// An entry logged in a zone ahead of the reader's can be dated after their today.
+const daysSinceDone = (lastDoneOn, today) => Math.max(0, daysBetween(lastDoneOn, today));
+
 const brightnessOf = (daysSince, role) => {
     if (daysSince === null) return 0;
     const peak = role === 'main' ? MAIN_PEAK : SECONDARY_PEAK;
@@ -29,7 +32,7 @@ const entriesFor = (cards, area, today) =>
         if (main.includes(area)) role = 'main';
         else if (secondary.includes(area)) role = 'secondary';
         if (role === null) return [];
-        const daysSince = daysBetween(lastDoneOn, today);
+        const daysSince = daysSinceDone(lastDoneOn, today);
         return [{ lastDoneOn, daysSince, level: brightnessOf(daysSince, role) }];
     });
 
@@ -39,7 +42,7 @@ const areaStatuses = (cards, today) =>
         if (entries.length === 0) {
             return { area, name, level: 0, daysSince: null, lastDoneOn: null };
         }
-        const latest = entries.reduce((a, b) => (b.daysSince < a.daysSince ? b : a));
+        const latest = entries.reduce((a, b) => (b.lastDoneOn > a.lastDoneOn ? b : a));
         return {
             area,
             name,
@@ -49,4 +52,4 @@ const areaStatuses = (cards, today) =>
         };
     });
 
-module.exports = { brightnessOf, areaStatuses, daysBetween };
+module.exports = { brightnessOf, areaStatuses, daysBetween, daysSinceDone };

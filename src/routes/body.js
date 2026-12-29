@@ -3,7 +3,6 @@
 const express = require('express');
 
 const asyncRoute = require('../lib/asyncRoute');
-const assertOwnership = require('../middleware/assertOwnership');
 const bodyCardsRepo = require('../db/repositories/bodyCardsRepo');
 const starterBodyCards = require('../lib/starterBodyCards');
 const bodyEntries = require('./bodyEntries');

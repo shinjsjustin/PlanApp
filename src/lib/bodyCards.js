@@ -3,7 +3,7 @@
 const { z } = require('zod');
 
 const { AREAS, MEASURES } = require('./bodyAreas');
-const { daysBetween } = require('./bodyStatus');
+const { daysSinceDone } = require('./bodyStatus');
 const { isDateKey } = require('./localDate');
 
 /** Request schemas and wire shapes for exercise cards and their entries. */
@@ -104,7 +104,7 @@ const toCard = (row, today) => ({
     main: row.main,
     secondary: row.secondary,
     archivedAt: row.archived_at?.toISOString() ?? null,
-    daysSince: row.last_done_on === null ? null : daysBetween(row.last_done_on, today),
+    daysSince: row.last_done_on === null ? null : daysSinceDone(row.last_done_on, today),
     last: toLast(row.last_entry),
 });
 

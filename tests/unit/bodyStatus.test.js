@@ -89,6 +89,20 @@ describe('areaStatuses', () => {
         });
     });
 
+    test('counts an entry dated after today as 0 days ago, at full level, keeping its date', () => {
+        expect(statusOf([card(['abs'], [], '2026-11-01')], 'abs')).toMatchObject({
+            level: 1, daysSince: 0, lastDoneOn: '2026-11-01',
+        });
+    });
+
+    test('reports an entry dated after today over one dated today, in either card order', () => {
+        const ahead = card(['abs'], [], '2026-11-01');
+        const current = card(['abs'], [], TODAY);
+        [[ahead, current], [current, ahead]].forEach((cards) => {
+            expect(statusOf(cards, 'abs')).toMatchObject({ daysSince: 0, lastDoneOn: '2026-11-01' });
+        });
+    });
+
     test('leaves areas of a never-logged card grey with null daysSince', () => {
         const cards = [card(['chest'], ['abs'], null)];
         ['chest', 'abs'].forEach((area) => {
