@@ -5,6 +5,18 @@
     gap: var(--space-md);
 }
 
+/* Phones: tighter spacing keeps every header link, Body included, on the first row. */
+@media (max-width: 699px) {
+    .track-header {
+        gap: var(--space-sm);
+    }
+
+    .track-header .neon-button {
+        padding-left: var(--space-sm);
+        padding-right: var(--space-sm);
+    }
+}
+
 .track-heading {
     margin: 0 0 var(--space-sm);
     font-size: var(--font-md);
