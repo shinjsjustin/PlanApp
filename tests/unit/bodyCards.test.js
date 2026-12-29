@@ -1,6 +1,6 @@
 'use strict';
 
-const { createSchema, patchSchema, toCard } = require('../../src/lib/bodyCards');
+const { createSchema, patchSchema, toCard, toBodyEntry } = require('../../src/lib/bodyCards');
 
 const valid = { name: 'Row', measure: 'reps', main: ['biceps'], secondary: ['forearms'] };
 
@@ -91,5 +91,21 @@ describe('toCard', () => {
         expect(card.archivedAt).toBe('2026-10-30T12:00:00.000Z');
         expect(card.daysSince).toBe(2);
         expect(card.last).toEqual({ sets: 3, amount: 10, pounds: 25.5, doneOn: '2026-10-20' });
+    });
+});
+
+describe('toBodyEntry', () => {
+    const row = {
+        id: 3, card_id: 7, done_on: '2026-10-20', sets: 3, amount: 10, measure: 'reps', pounds: null,
+        actor: 'bourne', created_at: new Date('2026-10-20T12:00:00Z'),
+    };
+    const entry = {
+        id: 3, cardId: 7, cardName: 'Row', doneOn: '2026-10-20', sets: 3, amount: 10, measure: 'reps',
+        pounds: null, actor: 'bourne',
+    };
+
+    test('takes the card name from a joined row or from the caller', () => {
+        expect(toBodyEntry({ ...row, card_name: 'Row' })).toEqual(entry);
+        expect(toBodyEntry(row, 'Row')).toEqual(entry);
     });
 });

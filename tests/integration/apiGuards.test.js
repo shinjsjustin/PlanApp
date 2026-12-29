@@ -4,6 +4,7 @@ const request = require('supertest');
 
 const app = require('../../src/server');
 const bodyCardsRepo = require('../../src/db/repositories/bodyCardsRepo');
+const bodyEntriesRepo = require('../../src/db/repositories/bodyEntriesRepo');
 const layersRepo = require('../../src/db/repositories/layersRepo');
 const projectsRepo = require('../../src/db/repositories/projectsRepo');
 const sequencesRepo = require('../../src/db/repositories/sequencesRepo');
@@ -41,8 +42,11 @@ const buildGraph = async (conn) => {
     const thought = await thoughtsRepo.create(conn, { ownerId, text: 'Buy rotors' });
 
     const card = await bodyCardsRepo.create(conn, { ownerId, name: 'Row', measure: 'reps', main: ['biceps'] });
+    const entry = await bodyEntriesRepo.create(conn, {
+        cardId: card.id, doneOn: '2026-10-01', sets: 1, amount: 1, measure: 'reps', actor: 'justin',
+    });
 
-    return { ownerId, project, upper, parent, child, todo, thought, card };
+    return { ownerId, project, upper, parent, child, todo, thought, card, entry };
 };
 
 /**
@@ -95,6 +99,20 @@ const scopedEndpoints = (graph) => [
     ['PATCH /api/body/cards/:id', 'patch', `/api/body/cards/${graph.card.id}`, { name: 'Taken' }],
     ['POST /api/body/cards/:id/archive', 'post', `/api/body/cards/${graph.card.id}/archive`, undefined],
     ['POST /api/body/cards/:id/restore', 'post', `/api/body/cards/${graph.card.id}/restore`, undefined],
+    ['POST /api/body/cards/:id/entries', 'post', `/api/body/cards/${graph.card.id}/entries`, { sets: 1, amount: 1 }],
+    ['GET /api/body/cards/:id/entries', 'get', `/api/body/cards/${graph.card.id}/entries`, undefined],
+    [
+        'PATCH /api/body/cards/:id/entries/:entryId',
+        'patch',
+        `/api/body/cards/${graph.card.id}/entries/${graph.entry.id}`,
+        { sets: 2 },
+    ],
+    [
+        'DELETE /api/body/cards/:id/entries/:entryId',
+        'delete',
+        `/api/body/cards/${graph.card.id}/entries/${graph.entry.id}`,
+        undefined,
+    ],
 ];
 
 /** Endpoints that name no resource. */
@@ -112,6 +130,7 @@ const UNSCOPED_ENDPOINTS = [
         { name: 'Mine', measure: 'reps', main: ['biceps'], secondary: [] },
     ],
     ['POST /api/body/seed', 'post', '/api/body/seed', undefined],
+    ['GET /api/body/entries', 'get', '/api/body/entries?from=2026-10-01&to=2026-10-31', undefined],
 ];
 
 /**
@@ -126,6 +145,7 @@ const SAMPLE_GRAPH = {
     todo: { id: 5 },
     thought: { id: 6 },
     card: { id: 7 },
+    entry: { id: 8 },
 };
 
 const labelsOf = (endpoints) => endpoints.map(([label]) => label);

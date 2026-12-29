@@ -6,11 +6,10 @@ const asyncRoute = require('../lib/asyncRoute');
 const assertOwnership = require('../middleware/assertOwnership');
 const bodyCardsRepo = require('../db/repositories/bodyCardsRepo');
 const starterBodyCards = require('../lib/starterBodyCards');
+const bodyEntries = require('./bodyEntries');
 const { createSchema, patchSchema, toCard } = require('../lib/bodyCards');
 const { areaStatuses } = require('../lib/bodyStatus');
 const { conflict, notFound } = require('../lib/httpError');
-const { localToday, timeZoneOf } = require('../lib/localDate');
-const { parseId } = require('../lib/validation');
 const { withTransaction } = require('../db/unitOfWork');
 
 /**
@@ -19,6 +18,7 @@ const { withTransaction } = require('../db/unitOfWork');
  */
 
 const router = express.Router();
+const { todayOf, withOwnedCard } = bodyEntries;
 
 const DUPLICATE_ENTRY = 'ER_DUP_ENTRY';
 
@@ -30,19 +30,6 @@ const rejectDuplicate = async (action) => {
         if (error.code === DUPLICATE_ENTRY) throw conflict('You already have a card with this name');
         throw error;
     }
-};
-
-const todayOf = (req) => localToday(timeZoneOf(req));
-
-// Loads an owned card in a transaction, applying `action` to its id.
-const withOwnedCard = (req, action) => {
-    const id = parseId(req.params.id);
-
-    return withTransaction(async (conn) => {
-        await assertOwnership(conn, 'bodyCard', id, req.user.id);
-
-        return action(conn, id);
-    });
 };
 
 const respondWithCard = (req, res, row) => {
@@ -140,5 +127,7 @@ const archiveRoute = (isArchived) =>
 
 router.post('/cards/:id/archive', archiveRoute(true));
 router.post('/cards/:id/restore', archiveRoute(false));
+
+router.use(bodyEntries);
 
 module.exports = router;
