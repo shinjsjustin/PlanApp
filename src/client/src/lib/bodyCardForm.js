@@ -11,6 +11,10 @@ export const MEASURE_OPTIONS = [
 
 export const emptyDraft = () => ({ name: '', measure: MEASURE_OPTIONS[0].value, roles: {} });
 
+// No role maps to main, and the last role maps back to none.
+const NEXT_ROLE = { undefined: 'main', main: 'secondary', secondary: '' };
+const PICK_LEVELS = { main: 1, secondary: 0.4 };
+
 const rolesFor = (areas, role) => Object.fromEntries(areas.map((area) => [area, role]));
 
 export const fromCard = (card) => ({
@@ -25,6 +29,11 @@ export const setRole = (draft, area, role) => {
     else delete roles[area];
     return { ...draft, roles };
 };
+
+export const cycleRole = (draft, area) => setRole(draft, area, NEXT_ROLE[draft.roles[area]]);
+
+// The form's diagram shows this card's picks, not recent training.
+export const pickedAreas = (areas, roles) => areas.map((item) => ({ ...item, level: PICK_LEVELS[roles[item.area]] ?? 0 }));
 
 const areasWith = (roles, role) => Object.keys(roles).filter((area) => roles[area] === role);
 

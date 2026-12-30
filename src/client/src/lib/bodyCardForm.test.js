@@ -1,4 +1,6 @@
-import { MEASURE_OPTIONS, emptyDraft, fromCard, setRole, validate, toPayload } from './bodyCardForm';
+import {
+    MEASURE_OPTIONS, emptyDraft, fromCard, setRole, cycleRole, pickedAreas, validate, toPayload,
+} from './bodyCardForm';
 
 describe('drafts', () => {
     test('offers the four measures, labelled, in the documented order', () => {
@@ -35,6 +37,36 @@ describe('setRole', () => {
     ])('%s', (_, area, role, roles) => {
         expect(setRole(draft, area, role)).toStrictEqual({ name: 'Row', measure: 'reps', roles });
         expect(draft.roles).toEqual({ chest: 'main' });
+    });
+});
+
+describe('cycleRole', () => {
+    const frozen = (roles) => Object.freeze({ name: 'Row', measure: 'reps', roles: Object.freeze(roles) });
+
+    test.each([
+        ['none to main', { abs: 'secondary' }, { abs: 'secondary', chest: 'main' }],
+        ['main to secondary', { abs: 'secondary', chest: 'main' }, { abs: 'secondary', chest: 'secondary' }],
+        ['secondary to none', { abs: 'secondary', chest: 'secondary' }, { abs: 'secondary' }],
+    ])('moves one area from %s', (_, before, after) => {
+        const draft = frozen({ ...before });
+
+        expect(cycleRole(draft, 'chest')).toStrictEqual({ name: 'Row', measure: 'reps', roles: after });
+        expect(draft.roles).toStrictEqual(before);
+    });
+});
+
+describe('pickedAreas', () => {
+    test.each([
+        ['main', { chest: 'main' }, 1],
+        ['secondary', { chest: 'secondary' }, 0.4],
+        ['none', { abs: 'main' }, 0],
+    ])('gives the level for %s, whatever the training level was', (_, roles, level) => {
+        [0, 0.7, 1].forEach((trained) => {
+            const areas = Object.freeze([Object.freeze({ area: 'chest', name: 'Chest', level: trained, daysSince: 2 })]);
+
+            expect(pickedAreas(areas, roles)).toStrictEqual([{ area: 'chest', name: 'Chest', level, daysSince: 2 }]);
+            expect(areas[0].level).toBe(trained);
+        });
     });
 });
 
