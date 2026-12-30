@@ -256,5 +256,19 @@ test.describe('body picking and hover', () => {
             await settle(page, testInfo);
             await shot(page, 'hover-form', 'phone', WINDOW_ONLY);
         });
+
+        // Headless browsers don't reproduce iOS double-tap zoom, so the computed value stands in for it.
+        test('body double tap picks secondary and cannot zoom the page', async ({ page }) => {
+            await openBody(page);
+            await expect(page.locator('.body-figures')).toHaveCSS('touch-action', 'manipulation');
+
+            const dialog = await openNewCard(page);
+            await expect(dialog.locator('.body-figures')).toHaveCSS('touch-action', 'manipulation');
+            const chest = shapesOf(dialog, 'chest').first();
+            await chest.tap();
+            await chest.tap();
+
+            await expect(dialog.getByLabel('Chest')).toHaveValue('secondary');
+        });
     });
 });

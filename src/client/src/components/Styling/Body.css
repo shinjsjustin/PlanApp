@@ -44,6 +44,8 @@
     justify-content: center;
     gap: var(--space-md);
     height: 28vh;
+    /* Two quick taps pick secondary, so they must not zoom; gaps between muscles count too. */
+    touch-action: manipulation;
 }
 
 .body-figure {
