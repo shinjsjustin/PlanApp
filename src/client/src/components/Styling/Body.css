@@ -52,6 +52,50 @@
     height: 100%;
 }
 
+/* The pop-up scrolls, so the form's figures take a fixed height, not the page's share of the screen. */
+.body-card-form .body-figures {
+    height: 20rem;
+    gap: var(--space-sm);
+}
+
+.body-pick-hint,
+.body-picked {
+    margin: 0;
+    font-size: var(--font-sm);
+}
+
+/* One line, held open while empty so that nothing jumps. */
+.body-picked {
+    min-height: 1.5em;
+    overflow: hidden;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The negative offsets cover the pop-up's padding, so nothing shows below the footer. */
+.body-form-footer {
+    position: sticky;
+    bottom: calc(-1 * var(--space-lg));
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    margin-bottom: calc(-1 * var(--space-lg));
+    padding: var(--space-sm) 0 var(--space-lg);
+    background: var(--bg-page);
+}
+
+.body-form-footer .places-error {
+    margin: 0;
+}
+
+/* Clears the footer at its tallest, so a focused field is never behind it. */
+.body-card-form input,
+.body-card-form select {
+    scroll-margin-bottom: 14rem;
+}
+
 .body-area {
     cursor: pointer;
 }

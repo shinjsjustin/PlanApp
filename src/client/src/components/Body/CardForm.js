@@ -1,6 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 
-import { MEASURE_OPTIONS, emptyDraft, fromCard, setRole, toPayload, validate } from '../../lib/bodyCardForm';
+import {
+    MEASURE_OPTIONS, cycleRole, emptyDraft, fromCard, pickedAreas, setRole, toPayload, validate,
+} from '../../lib/bodyCardForm';
+import { labelText } from '../../lib/muscleLabel';
+import BodyDiagram from './BodyDiagram';
 
 const ROLE_OPTIONS = [
     { value: '', label: 'None' },
@@ -15,6 +19,7 @@ export default function CardForm({ card, areas, error, onSubmit, onArchive, onCa
     const [draft, setDraft] = useState(initialDraft);
     const [errors, setErrors] = useState({});
     const [isSaving, setIsSaving] = useState(false);
+    const [lastPickedArea, setLastPickedArea] = useState(null);
     // State alone is too late to stop a second submit in the same tick.
     const savingRef = useRef(false);
     const nameRef = useRef(null);
@@ -52,6 +57,12 @@ export default function CardForm({ card, areas, error, onSubmit, onArchive, onCa
         run(onArchive);
     };
 
+    const pick = (area) => {
+        setLastPickedArea(area);
+        setDraft((current) => cycleRole(current, area));
+    };
+    const lastPicked = areas.find(({ area }) => area === lastPickedArea);
+
     const errorProps = (key) => ({
         'aria-invalid': Boolean(errors[key]),
         'aria-describedby': errors[key] ? `${idPrefix}-${key}-error` : undefined,
@@ -88,6 +99,13 @@ export default function CardForm({ card, areas, error, onSubmit, onArchive, onCa
                 </select>
             </div>
 
+            <p className="body-pick-hint">Pick once for main, twice for secondary.</p>
+            <BodyDiagram areas={pickedAreas(areas, draft.roles)} roles={draft.roles} onPick={pick} showRoles />
+            {/* Phones have no hover, so this is their muscle label. */}
+            <p className="body-picked" role="status">
+                {lastPicked && labelText(lastPicked.name, draft.roles[lastPicked.area])}
+            </p>
+
             <div className="body-roles">
                 {areas.map(({ area, name }) => (
                     <div key={area} className="body-role">
@@ -104,25 +122,26 @@ export default function CardForm({ card, areas, error, onSubmit, onArchive, onCa
                     </div>
                 ))}
             </div>
-            {errorText('main')}
-
             {card && (
                 <p>
                     Past entries keep the measure they were logged with. Changing muscles relights the body from
                     past workouts.
                 </p>
             )}
-            {/* Beside Save, where it is seen; the top of this long form may be scrolled away. */}
-            {error && <p role="alert" className="places-error">{error}</p>}
+            {/* Pinned, so Save and its errors are seen wherever this long form is scrolled. */}
+            <div className="body-form-footer">
+                {errorText('main')}
+                {error && <p role="alert" className="places-error">{error}</p>}
 
-            <div className="place-actions">
-                <button type="submit" className="neon-button" disabled={isSaving}>Save</button>
-                <button type="button" className="neon-button" onClick={onCancel}>Cancel</button>
-                {card && (
-                    <button type="button" className="neon-button" disabled={isSaving} onClick={archive}>
-                        Archive
-                    </button>
-                )}
+                <div className="place-actions">
+                    <button type="submit" className="neon-button" disabled={isSaving}>Save</button>
+                    <button type="button" className="neon-button" onClick={onCancel}>Cancel</button>
+                    {card && (
+                        <button type="button" className="neon-button" disabled={isSaving} onClick={archive}>
+                            Archive
+                        </button>
+                    )}
+                </div>
             </div>
         </form>
     );
