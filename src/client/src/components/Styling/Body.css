@@ -60,8 +60,32 @@
     fill: var(--combo-empty);
 }
 
+/* An unseen margin that takes the pointer, bridging thin gaps and widening small muscles. */
+.body-area .body-base {
+    stroke: transparent;
+    stroke-width: 24;
+}
+
 .body-fill {
     fill: var(--neon-blue);
+}
+
+.body-highlight {
+    fill: var(--text-glow);
+    fill-opacity: 0.45;
+    pointer-events: none;
+}
+
+.body-hover-label {
+    position: fixed;
+    z-index: calc(var(--z-modal) + 1);
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--combo-line);
+    border-radius: var(--radius-sm);
+    background: var(--combo-surface-raised);
+    color: var(--text-glow);
+    white-space: nowrap;
+    pointer-events: none;
 }
 
 .body-outline {
