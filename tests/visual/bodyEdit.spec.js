@@ -46,7 +46,8 @@ const closeDialog = async (page) => {
 // The card form scrolls inside its pop-up on a phone, so one shot cannot hold every muscle.
 const shotFormEnd = async (page, dialog, state, kind) => {
     if (kind !== 'phone') return;
-    await dialog.getByRole('button', { name: 'Save' }).scrollIntoViewIfNeeded();
+    // Save is pinned, so it is the last select that marks the end. Its scroll margin clears the footer.
+    await dialog.getByRole('combobox').last().evaluate((select) => select.scrollIntoView({ block: 'end' }));
     await shot(page, `${state}-end`, kind);
 };
 

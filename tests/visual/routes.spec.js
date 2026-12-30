@@ -13,7 +13,7 @@ const SIGNED_OUT = { cookies: [], origins: [] };
 const slugOf = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // Visits one page, saves and attaches a full-page screenshot, and returns its problems.
-async function visit(page, testInfo, { slug, path: url, open, passesUnder }) {
+async function visit(page, testInfo, { slug, path: url, open, passesUnder = [] }) {
     await guardReadOnly(page);
     await page.goto(url);
     // Opening a form only reveals it; nothing is ever submitted.
@@ -27,7 +27,7 @@ async function visit(page, testInfo, { slug, path: url, open, passesUnder }) {
     await page.screenshot({ path: file, fullPage: true });
     await testInfo.attach(slug, { path: file, contentType: 'image/png' });
 
-    const isIntended = (problem) => problem.includes(` sits under ${passesUnder} when scrolled`);
+    const isIntended = (problem) => passesUnder.some((bar) => problem.includes(` sits under ${bar} when scrolled`));
     return (await checkPage(page))
         .filter((problem) => !isIntended(problem))
         .map((problem) => `${slug}: ${problem}`);
