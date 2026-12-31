@@ -123,7 +123,7 @@ curl -s -X PUT https://planapp.example.com/api/waiting/settings -H "Authorizatio
 
 ### PUT /api/waiting/cards/:id
 
-Body `{ title, weight, body?, area?, link? }`. Creates (201) or replaces (200). Answers `{ "card": ..., "created": true }`.
+Body `{ title, weight, body?, area?, link? }`. Creates (201) or replaces (200). Answers `{ "card": ..., "created": true }`. 409 when Justin has already answered the card (it is in the tray, sent or done): nothing changes, so ask the new question under a new id. A card put off with Later is still open and is replaced.
 
 ```bash
 curl -s -X PUT https://planapp.example.com/api/waiting/cards/venue -H "Authorization: Bearer $TOKEN" \
@@ -280,7 +280,7 @@ Errors answer `{ "success": false, "data": null, "error": "<message>" }`.
 | 400 | invalid body, query, id or `X-Actor`; reject without a reason |
 | 401 | missing or invalid token |
 | 404 | no such card, gate, tray line or batch for this user |
-| 409 | `gate_closed`: the gate is closed or past its close time unheld; card not open; line already sent; tray empty |
+| 409 | `gate_closed`: the gate is closed or past its close time unheld; card not open; card already answered on PUT (use a new id); line already sent; tray empty |
 | 422 | `closesAt must be in the future` |
 | 500 | server fault, with a generic message |
 

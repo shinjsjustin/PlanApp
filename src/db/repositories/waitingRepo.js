@@ -51,6 +51,16 @@ const findCard = async (conn, ownerId, externalId) => {
     return rows[0] ?? null;
 };
 
+/**
+ * Locks the card's row until the transaction ends and returns its current status, or null when it is gone.
+ * Takes the primary key of a card known to exist: locking a missing key can deadlock parallel creates.
+ */
+const lockCardStatus = async (conn, cardId) => {
+    const [rows] = await conn.execute('SELECT status FROM waiting_cards WHERE id = ? FOR UPDATE', [cardId]);
+
+    return rows[0]?.status ?? null;
+};
+
 /** Creates or updates a card by external id. A new card starts open. */
 const upsertCard = async (conn, ownerId, externalId, fields, actor) => {
     const existing = await findCard(conn, ownerId, externalId);
@@ -343,6 +353,7 @@ module.exports = {
     updateJustinCard,
     closeCard,
     findCard,
+    lockCardStatus,
     listOpenCards,
     snoozeCard,
     removeCard,

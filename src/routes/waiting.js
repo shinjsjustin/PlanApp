@@ -77,6 +77,14 @@ const openCardOrFail = async (conn, ownerId, id) => {
     return card;
 };
 
+// A new question on an answered card would be saved but never shown. The lock holds off an answer until the write commits.
+const refuseAnsweredCard = async (conn, ownerId, externalId) => {
+    const card = await waitingRepo.findCard(conn, ownerId, externalId);
+    if (!card) return;
+    const status = await waitingRepo.lockCardStatus(conn, card.id);
+    if (status !== null && status !== 'open') throw conflict('Card was already answered; use a new id');
+};
+
 const toCardWithTags = async (conn, row) => toCard(row, (await cardTagsRepo.tagsForCards(conn, [row.id])).get(row.id) ?? []);
 
 const cardsWithTags = async (conn, rows) => {
@@ -201,7 +209,10 @@ router.put(
         const body = cardPutSchema.parse(req.body ?? {});
         const ownerId = req.user.id;
 
-        const { row, created } = await inSweep(ownerId, (conn) => waitingRepo.upsertCard(conn, ownerId, id, body, actor));
+        const { row, created } = await inSweep(ownerId, async (conn) => {
+            await refuseAnsweredCard(conn, ownerId, id);
+            return waitingRepo.upsertCard(conn, ownerId, id, body, actor);
+        });
 
         res.sendData({ card: toCard(row), created }, created ? 201 : 200);
     })

@@ -5,6 +5,7 @@ const request = require('supertest');
 const app = require('../../src/server');
 const gatesRepo = require('../../src/db/repositories/gatesRepo');
 const placesRepo = require('../../src/db/repositories/placesRepo');
+const waitingRepo = require('../../src/db/repositories/waitingRepo');
 const { useTransaction, createTestUser } = require('../helpers/db');
 const { authHeaderFor } = require('../helpers/auth');
 
@@ -130,6 +131,71 @@ describe('PUT and DELETE /api/waiting/cards/:id', () => {
 
         expect(response.status).toBe(400);
         expect((await getAll(userId)).body.data.cards).toEqual([]);
+    });
+
+    const rowOf = async (userId, id) => {
+        const [[row]] = await getConn().execute('SELECT * FROM waiting_cards WHERE owner_id = ? AND external_id = ?', [userId, id]);
+        return row;
+    };
+
+    const answered = {
+        tray: async (userId) => {
+            await putCard(userId, 'venue');
+            await call('post', userId, '/cards/venue/reply', { body: { text: 'ok' } });
+            return 'venue';
+        },
+        sent: async (userId) => {
+            await answered.tray(userId);
+            await call('post', userId, '/tray/send', { body: {} });
+            return 'venue';
+        },
+        done: async (userId) => {
+            const created = await call('post', userId, '/cards', { body: { title: 'Call mom' } });
+            const { id } = created.body.data.card;
+            await markDone(userId, id);
+            return id;
+        },
+    };
+
+    test.each(Object.keys(answered))('refuses a new question on a %s card with 409 and changes nothing', async (status) => {
+        const userId = await createTestUser(getConn());
+        const id = await answered[status](userId);
+        const before = await rowOf(userId, id);
+
+        const response = await putCard(userId, id, card({ title: 'A new question' }), 'bourne');
+
+        expect(before.status).toBe(status);
+        expect(response.status).toBe(409);
+        expect(response.body.error).toBe('Card was already answered; use a new id');
+        expect(await rowOf(userId, id)).toEqual(before);
+    });
+
+    test('refuses a card answered between the first read and the lock', async () => {
+        const userId = await createTestUser(getConn());
+        await answered.tray(userId);
+        const before = await rowOf(userId, 'venue');
+        // The transaction's snapshot can still say open after Justin has answered; only the locked read is current.
+        const { findCard } = waitingRepo;
+        const spy = jest
+            .spyOn(waitingRepo, 'findCard')
+            .mockImplementationOnce(async (...args) => ({ ...(await findCard(...args)), status: 'open' }));
+
+        const response = await putCard(userId, 'venue', card({ title: 'A new question' }), 'bourne');
+        spy.mockRestore();
+
+        expect(response.status).toBe(409);
+        expect(await rowOf(userId, 'venue')).toEqual(before);
+    });
+
+    test('updates a snoozed card with 200', async () => {
+        const userId = await createTestUser(getConn());
+        await putCard(userId, 'venue');
+        await call('post', userId, '/cards/venue/later', { body: { until: '2099-01-01T00:00:00.000Z' } });
+
+        const response = await putCard(userId, 'venue', card({ title: 'Renamed' }), 'bourne');
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.card).toMatchObject({ title: 'Renamed', status: 'open' });
     });
 
     test('deletes a card, 404 the second time and for another owner', async () => {
