@@ -3,6 +3,7 @@
 const request = require('supertest');
 
 const app = require('../../src/server');
+const waitingRepo = require('../../src/db/repositories/waitingRepo');
 const { useTransaction, createTestUser } = require('../helpers/db');
 const { authHeaderFor } = require('../helpers/auth');
 
@@ -30,6 +31,21 @@ const putAnchor = (userId, id, body) => request(app).put(`/api/rhythm/anchors/${
 const putGate = (userId, id, body) => request(app).put(`/api/rhythm/gates/${id}`).set(as(userId)).send(body);
 const patchAnchor = (userId, id, body) => request(app).patch(`/api/rhythm/anchors/${id}`).set(as(userId)).send(body);
 const getAll = (userId) => request(app).get('/api/rhythm').set(as(userId));
+const putZone = (userId, timeZone) => request(app).put('/api/rhythm/zone').set(as(userId)).send({ timeZone });
+const putWaitingGate = (userId, id) =>
+    request(app)
+        .put(`/api/waiting/gates/${id}`)
+        .set(as(userId))
+        .send({
+            title: 'Plan the trip',
+            area: 'Travel',
+            kind: 'plan',
+            ahead: 'Book flights',
+            ifNothing: 'Keep the dates',
+            minWindowHours: 0,
+        });
+// 21:00 in Seoul, which has no daylight saving.
+const NINE_PM_SEOUL_IN_UTC = /T12:00:00\.000Z$/;
 const changes = (userId, since) => request(app).get('/api/rhythm/changes').query({ since }).set(as(userId));
 // Recent enough that resync stays false, early enough to precede every write in a test.
 const EPOCH = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -177,6 +193,64 @@ describe('GET /api/rhythm and PUT /api/rhythm/zone', () => {
         const response = await getAll(otherId);
 
         expect(response.body.data.anchors).toEqual([]);
+    });
+});
+
+describe('PUT /api/rhythm/zone and the Waiting zone', () => {
+    test('a new waiting gate closes at 21:00 in the zone set through rhythm', async () => {
+        const userId = await createTestUser(getConn());
+
+        await putZone(userId, 'Asia/Seoul');
+        const response = await putWaitingGate(userId, 'g1');
+
+        expect(response.status).toBe(201);
+        expect(response.body.data.gate.closesAt).toMatch(NINE_PM_SEOUL_IN_UTC);
+    });
+
+    test('a gate opened before the zone change keeps its closesAt when put again', async () => {
+        const userId = await createTestUser(getConn());
+        await putZone(userId, 'America/Chicago');
+        const opened = await putWaitingGate(userId, 'g1');
+
+        await putZone(userId, 'Asia/Seoul');
+        const again = await putWaitingGate(userId, 'g1');
+
+        expect(again.status).toBe(200);
+        expect(again.body.data.gate.closesAt).toBe(opened.body.data.gate.closesAt);
+    });
+
+    test('PUT /api/waiting/settings leaves the rhythm zone alone', async () => {
+        const userId = await createTestUser(getConn());
+        await putZone(userId, 'America/Chicago');
+
+        const response = await request(app).put('/api/waiting/settings').set(as(userId)).send({ timeZone: 'Asia/Seoul' });
+
+        expect(response.status).toBe(200);
+        expect((await getAll(userId)).body.data.timeZone).toBe('America/Chicago');
+    });
+
+    test('a bad zone changes neither zone', async () => {
+        const userId = await createTestUser(getConn());
+        await putZone(userId, 'Asia/Seoul');
+
+        const response = await putZone(userId, 'Mars/Base');
+
+        expect(response.status).toBe(400);
+        expect((await getAll(userId)).body.data.timeZone).toBe('Asia/Seoul');
+        expect((await putWaitingGate(userId, 'g1')).body.data.gate.closesAt).toMatch(NINE_PM_SEOUL_IN_UTC);
+    });
+
+    test('saves neither zone when the waiting zone cannot be saved', async () => {
+        const userId = await createTestUser(getConn());
+        const failure = jest.spyOn(waitingRepo, 'setZone').mockRejectedValueOnce(new Error('write failed'));
+        const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+        const response = await putZone(userId, 'Asia/Seoul');
+        failure.mockRestore();
+        log.mockRestore();
+
+        expect(response.status).toBe(500);
+        expect((await getAll(userId)).body.data.timeZone).toBeNull();
     });
 });
 

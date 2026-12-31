@@ -72,6 +72,8 @@ curl -s https://planapp.example.com/api/rhythm -H "Authorization: Bearer $TOKEN"
 
 Body `{ "timeZone": "America/Chicago" }`, an IANA zone name. Answers `{ "timeZone": "America/Chicago" }`.
 
+It also sets the zone Waiting uses for new gates and new cards. Open gates and existing cards keep theirs.
+
 ```bash
 curl -s -X PUT https://planapp.example.com/api/rhythm/zone \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \

@@ -4,6 +4,7 @@ const express = require('express');
 
 const asyncRoute = require('../lib/asyncRoute');
 const rhythmRepo = require('../db/repositories/rhythmRepo');
+const waitingRepo = require('../db/repositories/waitingRepo');
 const { notFound } = require('../lib/httpError');
 const {
     externalIdSchema,
@@ -105,7 +106,11 @@ router.put(
     asyncRoute(async (req, res) => {
         const { timeZone } = zoneSchema.parse(req.body ?? {});
 
-        await withTransaction((conn) => rhythmRepo.setZone(conn, req.user.id, timeZone));
+        // Waiting keeps its own zone; Bourne only updates this one after travel.
+        await withTransaction(async (conn) => {
+            await rhythmRepo.setZone(conn, req.user.id, timeZone);
+            await waitingRepo.setZone(conn, req.user.id, timeZone);
+        });
 
         res.sendData({ timeZone });
     })
