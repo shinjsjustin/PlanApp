@@ -1,6 +1,7 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
+import { loginPath } from '../lib/returnPath';
 
 // Wraps a route so it is only accessible when the user holds a valid JWT
 // with a sufficient access level.
@@ -16,9 +17,10 @@ import { jwtDecode } from 'jwt-decode';
 //   3 — super-admin
 const ProtectedRoute = ({ children, requiredAccessLevel = 1 }) => {
     const token = localStorage.getItem('token');
+    const login = loginPath(useLocation());
 
     if (!token) {
-        return <Navigate to="/login" />;
+        return <Navigate to={login} replace />;
     }
 
     try {
@@ -27,7 +29,7 @@ const ProtectedRoute = ({ children, requiredAccessLevel = 1 }) => {
         // Expired or missing exp — treat as unauthenticated rather than trusting a stale token
         if (!decoded.exp || decoded.exp * 1000 < Date.now()) {
             localStorage.removeItem('token');
-            return <Navigate to="/login" />;
+            return <Navigate to={login} replace />;
         }
 
         if (decoded.access < requiredAccessLevel) {
@@ -36,7 +38,7 @@ const ProtectedRoute = ({ children, requiredAccessLevel = 1 }) => {
     } catch {
         // Malformed token — treat as unauthenticated
         localStorage.removeItem('token');
-        return <Navigate to="/login" />;
+        return <Navigate to={login} replace />;
     }
 
     return children;

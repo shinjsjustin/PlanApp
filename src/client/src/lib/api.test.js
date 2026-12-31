@@ -117,6 +117,28 @@ describe('api', () => {
         expect(window.location.assign).toHaveBeenCalledWith('/login');
     });
 
+    test('carries the current path, query and hash to login on a 401', async () => {
+        // Arrange
+        window.location = {
+            assign: jest.fn(),
+            origin: originalLocation.origin,
+            pathname: '/projects/7',
+            search: '?tab=thoughts',
+            hash: '#top',
+        };
+        window.localStorage.setItem(TOKEN_KEY, 'expired.token');
+        global.fetch.mockResolvedValue(
+            jsonResponse(401, { success: false, data: null, error: 'Token is INVALID' })
+        );
+
+        // Act + Assert
+        await expect(api.get('/projects')).rejects.toBeInstanceOf(ApiError);
+        expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull();
+        expect(window.location.assign).toHaveBeenCalledWith(
+            '/login?next=%2Fprojects%2F7%3Ftab%3Dthoughts%23top'
+        );
+    });
+
     test('turns a network failure into an ApiError rather than a raw TypeError', async () => {
         // Arrange
         global.fetch.mockRejectedValue(new TypeError('Failed to fetch'));

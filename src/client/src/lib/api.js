@@ -8,6 +8,8 @@
 // The auth endpoints are deliberately NOT called through this wrapper: they are
 // still on the template's bare JSON shape and have no envelope to unwrap.
 
+import { loginPath } from './returnPath';
+
 const BASE_URL = process.env.REACT_APP_URL;
 
 export const TOKEN_KEY = 'token';
@@ -35,7 +37,7 @@ export class ApiError extends Error {
  */
 const endSession = () => {
     window.localStorage.removeItem(TOKEN_KEY);
-    window.location.assign('/login');
+    window.location.assign(loginPath(window.location));
 };
 
 const buildHeaders = (hasBody) => {

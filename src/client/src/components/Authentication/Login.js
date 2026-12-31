@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { safeNext } from '../../lib/returnPath';
 import '../Styling/Form.css';
+
+// Refusals whose reply explains itself in `error`.
+const REFUSAL_STATUSES = [400, 401, 403, 429];
 
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const navigate = useNavigate();
+    const { search } = useLocation();
 
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -25,11 +30,9 @@ const Login = () => {
 
             if (response.status === 200) {
                 localStorage.setItem('token', data.token);
-                navigate('/projects');
-            } else if (response.status === 404) {
-                setError('No account found with that email.');
-            } else if (response.status === 400) {
-                setError('Invalid password.');
+                navigate(safeNext(search), { replace: true });
+            } else if (REFUSAL_STATUSES.includes(response.status)) {
+                setError(data.error);
             } else {
                 setError('Server error — please try again.');
             }

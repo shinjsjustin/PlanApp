@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
 import { api } from './lib/api';
 
@@ -43,4 +43,51 @@ it('mounts the tab bar at /projects with a token', async () => {
     expect(screen.getByRole('link', { name: 'Home' })).not.toBeNull();
     // Let ProjectsHome's mocked load settle inside act.
     await act(async () => {});
+});
+
+describe('logging in', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        global.fetch = jest.fn();
+    });
+
+    afterEach(() => {
+        delete global.fetch;
+    });
+
+    const submitLogin = (status, body) => {
+        global.fetch.mockResolvedValue({ status, json: async () => body });
+        render(<App />);
+        fireEvent.change(screen.getByPlaceholderText('Email'), {
+            target: { value: 'a@b.test' },
+        });
+        fireEvent.change(screen.getByPlaceholderText('Password'), {
+            target: { value: 'pw' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Log In' }));
+    };
+
+    it('replaces login with the page named by next after a 200', async () => {
+        window.history.pushState({}, '', '/login?next=%2Funrouted%3Fa%3D1%23b');
+        const entries = window.history.length;
+
+        submitLogin(200, { token: unexpiredToken() });
+
+        await act(async () => {});
+        const { pathname, search, hash } = window.location;
+        expect(`${pathname}${search}${hash}`).toBe('/unrouted?a=1#b');
+        expect(window.history.length).toBe(entries);
+        expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({
+            email: 'a@b.test',
+            password: 'pw',
+        });
+    });
+
+    it.each([400, 401, 403, 429])('shows the server error for a %s', async (status) => {
+        window.history.pushState({}, '', '/login');
+
+        submitLogin(status, { error: `Refused with ${status}` });
+
+        expect(await screen.findByText(`Refused with ${status}`)).not.toBeNull();
+    });
 });
