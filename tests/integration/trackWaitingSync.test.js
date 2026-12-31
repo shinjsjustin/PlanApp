@@ -69,4 +69,46 @@ describe('Track and Waiting share one mirror card', () => {
         const items = (await request(app).get('/api/track').set(auth)).body.data.items;
         expect(items.map((i) => i.dueDate)).toEqual([next]);
     });
+
+    describe('a reply survives the deadline', () => {
+        const api = (method, path, body) => request(app)[method](`/api/waiting${path}`).set(auth).send(body);
+
+        const passDeadline = () =>
+            getConn().execute('UPDATE waiting_cards SET due_date = ? WHERE owner_id = ? AND external_id = ?', [
+                addDays(today(), -1),
+                ownerId,
+                card.id,
+            ]);
+
+        const feedLines = async () =>
+            (await api('get', '/feed')).body.data.batches.flatMap((b) => b.lines.map((l) => [l.cardId, l.replyText]));
+
+        const expectBackInTray = async () => {
+            const { data } = (await request(app).get('/api/track').set(auth)).body;
+            expect(data.items).toEqual([]);
+            expect(data.tray.map((t) => t.todoId)).toEqual([todo.id]);
+        };
+
+        it('keeps an unsent line, which still sends after the deadline', async () => {
+            await waiting('post', '/reply', { text: 'Friday' });
+            await passDeadline();
+
+            await expectBackInTray();
+            const sent = await api('post', '/tray/send', {});
+
+            expect(sent.status).toBe(201);
+            expect(await feedLines()).toEqual([[card.id, 'Friday']]);
+            await expectBackInTray();
+            expect((await waitingRepo.findCard(getConn(), ownerId, card.id)).status).toBe('done');
+        });
+
+        it('keeps the line of a batch sent but not yet received', async () => {
+            await waiting('post', '/reply', { text: 'Friday' });
+            await api('post', '/tray/send', {});
+            await passDeadline();
+
+            await expectBackInTray();
+            expect(await feedLines()).toEqual([[card.id, 'Friday']]);
+        });
+    });
 });

@@ -186,7 +186,7 @@ const listTray = async (conn, ownerId) => {
     return rows;
 };
 
-/** Deletes an unsent line and reopens its card once no unsent line is left. Returns whether one was deleted. */
+/** Deletes an unsent line and reopens its tray card once no unsent line is left. Returns whether one was deleted. */
 const undoTrayLine = async (conn, ownerId, lineId) => {
     const line = await findLine(conn, ownerId, lineId);
     if (!line) return false;
@@ -199,7 +199,7 @@ const undoTrayLine = async (conn, ownerId, lineId) => {
 
     await conn.execute(
         `UPDATE waiting_cards SET status = 'open'
-         WHERE owner_id = ? AND id = ?
+         WHERE owner_id = ? AND id = ? AND status = 'tray'
             AND NOT EXISTS (SELECT 1 FROM waiting_tray_lines WHERE card_id = ? AND batch_id IS NULL)`,
         [ownerId, line.card_id, line.card_id]
     );
@@ -215,7 +215,7 @@ const batchLines = async (conn, batchId) => {
 
 /**
  * Batches every unsent line, oldest first, joined by newlines, and marks their
- * cards sent. Lines are claimed with a conditional UPDATE so two callers never
+ * tray cards sent; a done card stays done. Lines are claimed with a conditional UPDATE so two callers never
  * batch one line twice. Returns the batch with its lines, or null with nothing to send.
  */
 const sendTray = async (conn, ownerId, sentBy, now) => {
@@ -242,7 +242,8 @@ const sendTray = async (conn, ownerId, sentBy, now) => {
 
     const cardIds = [...new Set(lines.map((line) => line.card_id))];
     await conn.execute(
-        `UPDATE waiting_cards SET status = 'sent' WHERE owner_id = ? AND id IN (${cardIds.map(() => '?').join(', ')})`,
+        `UPDATE waiting_cards SET status = 'sent'
+         WHERE owner_id = ? AND status = 'tray' AND id IN (${cardIds.map(() => '?').join(', ')})`,
         [ownerId, ...cardIds]
     );
     await conn.execute('UPDATE waiting_batches SET text = ? WHERE id = ?', [

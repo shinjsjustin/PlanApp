@@ -118,6 +118,16 @@ describe('waitingRepo', () => {
             expect((await repo.findCard(getConn(), ownerId, 'c1')).status).toBe('open');
         });
 
+        it('undoTrayLine removes the line of a done card and leaves it done', async () => {
+            const card = await makeCard('c1');
+            const line = await repo.addTrayLine(getConn(), ownerId, card.id, 'done', 'Done: c1', null);
+            await repo.closeCard(getConn(), ownerId, 'c1');
+
+            expect(await repo.undoTrayLine(getConn(), ownerId, line.id)).toBe(true);
+            expect(await repo.listTray(getConn(), ownerId)).toEqual([]);
+            expect((await repo.findCard(getConn(), ownerId, 'c1')).status).toBe('done');
+        });
+
         it('keeps the card in the tray while another unsent line remains', async () => {
             const card = await makeCard('c1');
             const first = await repo.addTrayLine(getConn(), ownerId, card.id, 'reply', 'one', 'a');
@@ -139,6 +149,17 @@ describe('waitingRepo', () => {
     });
 
     describe('sendTray', () => {
+        it('leaves a done card done', async () => {
+            const card = await makeCard('c1');
+            await repo.addTrayLine(getConn(), ownerId, card.id, 'reply', 'Reply on c1', 'a');
+            await repo.closeCard(getConn(), ownerId, 'c1');
+
+            const batch = await repo.sendTray(getConn(), ownerId, 'justin', NOW);
+
+            expect(batch.lines.map((l) => l.line)).toEqual(['Reply on c1']);
+            expect((await repo.findCard(getConn(), ownerId, 'c1')).status).toBe('done');
+        });
+
         it('returns null with no lines', async () => {
             expect(await repo.sendTray(getConn(), ownerId, 'justin', NOW)).toBeNull();
         });

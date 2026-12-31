@@ -3,7 +3,10 @@
 Track turns a Frontier to-do into a dated Justin card on the Waiting page (a
 mirror card) and back. Mounted at `/api/track` behind `isAuth`; answers use the
 `{ success, data, error }` envelope. Every request first pops the caller's items
-whose deadline is before today (in the owner's zone) back to the Tray.
+whose deadline is before today (in the owner's zone) back to the Tray. An
+unanswered item's card is deleted. An answered one (Done or Reply waiting in the
+Waiting tray, or already sent) is closed instead, and its lines are kept: an
+unsent line is still sent and a sent batch still reaches Bourne.
 
 The owner's zone is `waiting_settings.time_zone`, else `America/Los_Angeles`.
 Deadlines are `YYYY-MM-DD` date keys; today is allowed, earlier is not.

@@ -190,7 +190,7 @@ curl -s -X POST https://planapp.example.com/api/waiting/cards/venue/later -H "Au
 
 ### DELETE /api/waiting/tray/:lineId
 
-Undoes an unsent line and reopens its card. Answers `{ "id": 12, "deleted": true }`. 409 once the line was sent.
+Undoes an unsent line and reopens its card. A card already done (for example a Track item past its deadline) is not reopened; only the line is removed. Answers `{ "id": 12, "deleted": true }`. 409 once the line was sent.
 
 ```bash
 curl -s -X DELETE https://planapp.example.com/api/waiting/tray/12 -H "Authorization: Bearer $TOKEN"

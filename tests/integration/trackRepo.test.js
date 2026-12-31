@@ -225,5 +225,32 @@ describe('trackRepo', () => {
             await repo.popExpired(getConn(), null, NOW);
             expect(await ids(otherId)).toEqual([]);
         });
+
+        it('deletes an open mirror, and closes a tray or sent one keeping its lines', async () => {
+            const p = await makeProject(ownerId, 'P');
+            const mirror = async (text, position) =>
+                track(ownerId, await makeTodo(p, p.frontierId, text, { position }), '2026-12-01');
+            const open = await mirror('open', 1);
+            const tray = await mirror('tray', 2);
+            const sent = await mirror('sent', 3);
+            await waitingRepo.addTrayLine(getConn(), ownerId, sent.id, 'reply', 'sent line', 'a');
+            await waitingRepo.sendTray(getConn(), ownerId, 'justin', NOW.toISOString());
+            await waitingRepo.addTrayLine(getConn(), ownerId, tray.id, 'reply', 'tray line', 'b');
+
+            const settled = await repo.popExpired(getConn(), ownerId, NOW);
+
+            expect(settled).toBe(3);
+            expect(await waitingRepo.findCard(getConn(), ownerId, open.external_id)).toBeNull();
+            const closed = await q(
+                'SELECT status, closed_at IS NOT NULL AS has_closed_at FROM waiting_cards WHERE id IN (?, ?)',
+                [tray.id, sent.id]
+            );
+            expect(closed).toEqual([
+                { status: 'done', has_closed_at: 1 },
+                { status: 'done', has_closed_at: 1 },
+            ]);
+            expect((await waitingRepo.listTray(getConn(), ownerId)).map((l) => l.line)).toEqual(['tray line']);
+            expect((await waitingRepo.findLastBatch(getConn(), ownerId)).lines.map((l) => l.line)).toEqual(['sent line']);
+        });
     });
 });

@@ -92,8 +92,10 @@ const closeMirrorsOfTodo = async (conn, todoId) => {
 };
 
 /**
- * Deletes live mirrors whose deadline is before today in the card's own zone,
- * for one owner or, with null, every owner. Returns how many were deleted.
+ * Settles live mirrors whose deadline is before today in the card's own zone,
+ * for one owner or, with null, every owner: an unanswered (open) one is deleted,
+ * an answered (tray or sent) one is closed so its lines still reach Bourne.
+ * Returns how many were settled either way.
  */
 const popExpired = async (conn, ownerId, now) => {
     const [rows] = await conn.execute(
@@ -105,12 +107,17 @@ const popExpired = async (conn, ownerId, now) => {
     const expired = rows.filter((row) => isPastDeadline(row.due_date, localToday(row.time_zone ?? DEFAULT_ZONE, now)));
     if (expired.length === 0) return 0;
 
-    const [result] = await conn.execute(
-        `DELETE FROM waiting_cards WHERE id IN (${expired.map(() => '?').join(', ')})`,
-        expired.map((row) => row.id)
+    const ids = expired.map((row) => row.id);
+    const inIds = `id IN (${ids.map(() => '?').join(', ')})`;
+    // The status is tested in the DELETE itself, so a reply landing since the SELECT is not lost.
+    const [deleted] = await conn.execute(`DELETE FROM waiting_cards WHERE ${inIds} AND status = 'open'`, ids);
+    const [closed] = await conn.execute(
+        `UPDATE waiting_cards SET status = 'done', closed_at = UTC_TIMESTAMP(3), updated_at = UTC_TIMESTAMP(3)
+         WHERE ${inIds} AND status IN ('tray', 'sent')`,
+        ids
     );
 
-    return result.affectedRows;
+    return deleted.affectedRows + closed.affectedRows;
 };
 
 module.exports = {
