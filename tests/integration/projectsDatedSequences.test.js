@@ -32,8 +32,8 @@ const createProject = async (conn, ownerId, title = 'Plan') => {
 const createDated = (conn, layer, offset, extra = {}) =>
     sequencesRepo.create(conn, { layerId: layer.id, title: titleFor(offset), ...extra });
 
-// Cards, dated sequences, their to-dos: three statements however many projects.
-const LIST_STATEMENT_COUNT = 3;
+// Account lookup, cards, dated sequences, their to-dos: four statements however many projects.
+const LIST_STATEMENT_COUNT = 4;
 
 const countListStatements = async (conn, ownerId) => {
     const counter = { statements: 0 };
@@ -159,7 +159,7 @@ describe('project datedSequences payloads', () => {
         response.body.data.forEach((project) => expect(project.datedSequences).toEqual([]));
     });
 
-    test('reads cards, sequences and to-dos in three statements as projects grow', async () => {
+    test('reads account, cards, sequences and to-dos in four statements as projects grow', async () => {
         const conn = getConn();
         const ownerId = await createTestUser(conn);
         const seed = async (title) => {
@@ -220,7 +220,7 @@ describe('project datedSequences payloads', () => {
         expect(response.body.data[0].datedSequences.map((s) => s.id)).toEqual([dated.id]);
     });
 
-    test('keeps three statements with linked to-dos across several projects', async () => {
+    test('keeps four statements with linked to-dos across several projects', async () => {
         const conn = getConn();
         const ownerId = await createTestUser(conn);
         const seed = async (title) => {

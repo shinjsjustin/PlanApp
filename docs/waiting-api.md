@@ -278,7 +278,7 @@ Errors answer `{ "success": false, "data": null, "error": "<message>" }`.
 | Status | When |
 | ------ | ---- |
 | 400 | invalid body, query, id or `X-Actor`; reject without a reason |
-| 401 | missing or invalid token |
+| 401 | missing, invalid or expired token, or an account that is not approved |
 | 404 | no such card, gate, tray line or batch for this user |
 | 409 | `gate_closed`: the gate is closed or past its close time unheld; card not open; card already answered on PUT (use a new id); line already sent; tray empty |
 | 422 | `closesAt must be in the future` |

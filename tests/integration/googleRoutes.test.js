@@ -100,7 +100,7 @@ describe('POST /api/google/connect', () => {
 
         const response = await request(app).get('/api/google/status').set('Authorization', `Bearer ${state}`);
 
-        expect(response.status).toBe(403);
+        expect(response.status).toBe(401);
     });
 
     test('isAuth refuses a login-signed token carrying a purpose claim', async () => {
@@ -109,8 +109,13 @@ describe('POST /api/google/connect', () => {
 
         const response = await request(app).get('/api/google/status').set('Authorization', `Bearer ${token}`);
 
-        expect(response.status).toBe(403);
-        expect(response.body).toEqual({ message: 'Token is INVALID' });
+        expect(response.status).toBe(401);
+        expect(response.body).toEqual({
+            success: false,
+            data: null,
+            error: 'Token is INVALID',
+            message: 'Token is INVALID',
+        });
     });
 
     test('is 503 when Google is not configured', async () => {

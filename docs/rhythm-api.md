@@ -159,5 +159,5 @@ The cursor is read before the rows, so a change landing mid-request comes back a
 | Status | When |
 | ------ | ---- |
 | 400 | a bad `:id`; a body with a bad or unknown field, an empty PATCH, a gate closing before it opens; an unknown `timeZone`; a missing or malformed `since`. Nothing is changed |
-| 401 | no or invalid token |
+| 401 | missing, invalid or expired token, or an account that is not approved |
 | 404 | PATCH or DELETE of an id the caller does not have, including another user's |

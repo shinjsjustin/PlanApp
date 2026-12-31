@@ -188,6 +188,25 @@ describe('every endpoint is behind isAuth', () => {
     });
 });
 
+describe('no endpoint admits an unapproved token', () => {
+    test.each([...labelsOf(UNSCOPED_ENDPOINTS), ...SCOPED_LABELS])(
+        '%s answers 401 for a token with access 0',
+        async (label) => {
+            // Arrange
+            const graph = await buildGraph(getConn());
+            const endpoints = [...UNSCOPED_ENDPOINTS, ...scopedEndpoints(graph)];
+            const [, method, path, body] = findEndpoint(endpoints, label);
+
+            // Act
+            const response = await send(method, path, body, authHeaderFor(graph.ownerId, { access: 0 }));
+
+            // Assert
+            expect(response.status).toBe(401);
+            expect(response.body.error).toBe('Account is not approved');
+        }
+    );
+});
+
 describe('no resource is reachable across users', () => {
     test.each(SCOPED_LABELS)('%s answers 403 for another user', async (label) => {
         // Arrange
